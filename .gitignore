@@ -1,0 +1,12 @@
+# Dữ liệu Kaggle và nhãn: không commit
+data/
+ground_truth/
+
+# Bí mật
+.env
+kaggle.json
+
+# Python
+__pycache__/
+*.pyc
+.venv/

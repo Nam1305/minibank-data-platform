@@ -1,6 +1,6 @@
 # MiniBank Data Platform
 
-Data platform cho một ngân hàng giả lập. Các worker service liên tục sinh dữ liệu từ nhiều kiểu nguồn khác nhau, và pipeline sẽ **ingest → làm sạch → mô hình hoá → phục vụ phân tích** số dữ liệu đó theo kiến trúc Medallion (Bronze / Silver / Gold) trên Delta Lake.
+Data platform cho một ngân hàng giả lập. Các service mô phỏng hệ thống nguồn của ngân hàng (database, event, log, API, file) và liên tục đẩy dữ liệu ra. Dữ liệu này không tự sinh, mà được **phát lại từ bộ dữ liệu công khai IBM trên Kaggle** theo đúng thứ tự thời gian. Pipeline sẽ **ingest → làm sạch → mô hình hoá → phục vụ phân tích** số dữ liệu đó theo kiến trúc Medallion (Bronze / Silver / Gold) trên Delta Lake.
 
 Đây là dự án học Data Engineering, làm trong 1 tuần bởi 2 người. Core stack: **Spark + Kafka + Delta Lake**.
 
@@ -10,47 +10,62 @@ Data platform cho một ngân hàng giả lập. Các worker service liên tục
 
 ## Bài toán
 
-Dữ liệu của MiniBank nằm rải rác ở 6 hệ thống khác nhau. Platform này gộp chúng lại để trả lời câu hỏi của từng đội nghiệp vụ:
+MiniBank có hai mảng: **thẻ tín dụng** và **chuyển tiền liên ngân hàng**. Dữ liệu nằm rải rác ở nhiều hệ thống. Platform này gộp chúng lại để trả lời câu hỏi của từng đội nghiệp vụ:
 
 | Người dùng | Câu hỏi | Sản phẩm dữ liệu |
 |---|---|---|
-| Đội chống gian lận | Có giao dịch gian lận nào đang xảy ra không? (phát hiện trong dưới 1 phút) | `fraud_alerts` |
+| Đội chống gian lận thẻ | Có giao dịch thẻ gian lận nào đang xảy ra không? (phát hiện trong dưới 1 phút) | `fraud_alerts` |
+| Đội AML / tuân thủ | Tài khoản nào có dấu hiệu rửa tiền? | `aml_alerts` |
 | Đội đối soát | Giao dịch thẻ có khớp với file settlement không? Lệch ở đâu? | `reconciliation_report` |
-| Đội phân tích khách hàng | Bức tranh đầy đủ về một khách hàng: tài khoản, số dư, điểm tín dụng, hành vi trên app | `customer_360`, star schema |
+| Đội phân tích khách hàng | Bức tranh đầy đủ về một khách hàng: thông tin, thẻ, hạn mức, chi tiêu, điểm tín dụng | `customer_360`, star schema |
 | Mọi đội dùng dữ liệu | Dữ liệu có đáng tin không? | `dq_metrics`, `quarantine` |
 
-Yêu cầu chung: pipeline phải **chịu được dữ liệu bẩn** (trùng, trễ, sai thứ tự, đổi schema, nguồn lỗi), không chết, không mất và không trùng dữ liệu.
+Yêu cầu chung: pipeline phải **chịu được dữ liệu bẩn** (trùng, trễ, sai thứ tự, mất event, đổi schema, nguồn lỗi), không chết, không mất và không trùng dữ liệu.
 
 ---
+
+## Dữ liệu
+
+| Bộ dữ liệu | Dùng cho | Nhãn |
+|---|---|---|
+| [IBM Credit Card Transactions](https://www.kaggle.com/datasets/ealtman2019/credit-card-transactions) | Khách hàng, thẻ, giao dịch thẻ | `Is Fraud?` |
+| [IBM Transactions for AML](https://www.kaggle.com/datasets/ealtman2019/ibm-transactions-for-anti-money-laundering-aml) | Chuyển tiền liên ngân hàng | `Is Laundering` |
+| [Frankfurter API](https://frankfurter.dev) | Tỷ giá thật để quy đổi tiền tệ | — |
+
+- Hai bộ IBM là dữ liệu tổng hợp do bộ mô phỏng của IBM tạo ra. Chúng không có khoá chung, nên mảng thẻ và mảng AML là hai miền độc lập.
+- Các service **bỏ cột nhãn** khỏi dữ liệu đẩy ra. Nhãn được lưu riêng trong `ground_truth/`, chỉ dùng để chấm precision / recall của các rule phát hiện gian lận.
+- Dữ liệu thô không được commit vào repo. Tải bằng script (xem phần Chạy dự án).
 
 ## Kiến trúc
 
 ```
- core-banking (Postgres) ──Debezium──┐
- card-gateway ───────────────────────┼──► Kafka ──► Spark Structured Streaming ──► BRONZE
- mobile-app logs ──Fluent Bit────────┘                    │
-                                                          └──► Fraud rules ──► fraud_alerts (Postgres)
+ data/raw/ (Kaggle) ──► services đọc file, phát lại theo thời gian, bỏ nhãn
+                           │
+ core-banking ──► Postgres ──Debezium────┐
+ card-gateway ──event────────────────────┼──► Kafka ──► Spark Structured Streaming ──► BRONZE
+ card-gateway ──auth log──Fluent Bit─────┘                    │
+                                                              └──► Fraud / AML rules ──► fraud_alerts, aml_alerts
 
- fx-rate-api / credit-bureau-api ──Airflow pull──┐
- settlement CSV (MinIO landing/) ──Airflow───────┴─────────────────────────────► BRONZE
+ fx-rate-api (Frankfurter) / credit-bureau-api ──Airflow pull──┐
+ settlement CSV (MinIO landing/) ──Airflow─────────────────────┴──────────────────► BRONZE
 
  BRONZE ──Spark batch (Airflow)──► SILVER (clean, dedup, SCD2) ──► GOLD (marts)
                                                                     │
                                                 Postgres serving ──► Superset dashboard
 ```
 
-### Nguồn dữ liệu
+### Service mô phỏng
 
 | Service | Mô phỏng | Cách ingest |
 |---|---|---|
-| `core-banking` | Khách hàng, tài khoản, chuyển khoản (Postgres) | CDC: Debezium → Kafka |
-| `card-gateway` | Giao dịch thẻ POS / online | Streaming event → Kafka |
-| `mobile-app` | Log app: login, OTP, chuyển tiền | Log shipping: Fluent Bit → Kafka |
-| `fx-rate-api` | Tỷ giá theo giờ (REST) | API pull bằng Airflow |
-| `credit-bureau-api` | Điểm tín dụng (REST, có phân trang và rate limit) | API pull bằng Airflow |
+| `core-banking` | Khách hàng, thẻ, tài khoản, lệnh chuyển tiền (Postgres) | CDC: Debezium → Kafka |
+| `card-gateway` | Event giao dịch thẻ đã duyệt | Streaming → Kafka |
+| `card-gateway` | Log cấp phép, gồm cả giao dịch bị từ chối | Log shipping: Fluent Bit → Kafka |
+| `fx-rate-api` | Tỷ giá theo ngày (cache từ Frankfurter) | API pull bằng Airflow |
+| `credit-bureau-api` | Điểm tín dụng FICO (có phân trang và rate limit) | API pull bằng Airflow |
 | `settlement-file` | File đối soát CSV cuối ngày | File batch bằng Airflow sensor |
 
-Mỗi generator có **chaos mode** (`CHAOS_LEVEL=0|1|2`) để cố tình sinh dữ liệu bẩn: trùng lặp, đến trễ, sai thứ tự, đổi schema, API lỗi, file gửi lại, giao dịch gian lận. Pipeline phải xử lý các lỗi này mà không chết.
+Mỗi service có **chaos mode** (`CHAOS_LEVEL=0|1|2`) để làm hỏng cách giao dữ liệu: trùng lặp, đến trễ, sai thứ tự, mất event, đổi schema, API lỗi, file gửi lại. Chaos không tạo giao dịch mới, và mọi thao tác chaos được ghi lại để kiểm tra pipeline.
 
 ### Tech stack
 
@@ -63,7 +78,7 @@ Mỗi generator có **chaos mode** (`CHAOS_LEVEL=0|1|2`) để cố tình sinh d
 | Log shipping | Fluent Bit |
 | Object storage | MinIO |
 | Table format | Delta Lake |
-| Processing | Spark 3.5 (PySpark): batch và Structured Streaming |
+| Processing | Spark 3.5 (PySpark): batch, Structured Streaming, GraphFrames |
 | Orchestration | Airflow 2.x |
 | Data quality | Great Expectations hoặc Soda Core |
 | Dashboard | Superset |
@@ -73,31 +88,38 @@ Mỗi generator có **chaos mode** (`CHAOS_LEVEL=0|1|2`) để cố tình sinh d
 ## Các layer dữ liệu
 
 - **Bronze**: dữ liệu thô, chỉ append, giữ nguyên payload và thêm metadata ingest. Partition theo `ingest_date`.
-- **Silver**: dữ liệu đã làm sạch và chuẩn hoá: dedup, ép kiểu, `MERGE` từ CDC, **SCD Type 2** cho `customers` và `credit_scores`. Bản ghi lỗi được đưa vào bảng `quarantine`.
-- **Gold**: phục vụ nghiệp vụ: star schema (`dim_customer`, `dim_account`, `dim_date`, `fact_transaction`), `customer_360`, `daily_balance_snapshot`, `reconciliation_report`, `fraud_alerts`, `dq_metrics`.
+- **Silver**: dữ liệu đã làm sạch và chuẩn hoá: dedup, ép kiểu, `MERGE` từ CDC, **SCD Type 2** cho `customers`, quy đổi tiền tệ về USD. Bản ghi lỗi được đưa vào bảng `quarantine`.
+- **Gold**: phục vụ nghiệp vụ: star schema cho mảng thẻ và mảng chuyển tiền, `customer_360`, `daily_account_flow`, `reconciliation_report`, `fraud_alerts`, `aml_alerts`, `rule_evaluation`, `dq_metrics`.
 
-### Phát hiện gian lận (streaming)
+### Rule phát hiện gian lận và rửa tiền
 
-1. **Velocity**: một thẻ có hơn 5 giao dịch trong 2 phút
-2. **Số tiền bất thường**: giao dịch lớn hơn 10 lần mức trung bình 30 ngày của khách
-3. **Impossible travel**: một thẻ giao dịch ở 2 quốc gia cách nhau dưới 1 giờ
-4. **Account takeover**: hơn 3 lần login thất bại, sau đó chuyển tiền trong vòng 10 phút
+| # | Rule | Mảng | Cách chạy |
+|---|---|---|---|
+| 1 | **Velocity**: một thẻ có hơn 5 giao dịch trong 2 phút | Thẻ | Streaming |
+| 2 | **Số tiền bất thường**: lớn hơn 10 lần mức trung bình 30 ngày của khách | Thẻ | Streaming |
+| 3 | **Impossible travel**: một thẻ giao dịch ở 2 địa điểm khác nhau cách nhau dưới 1 giờ | Thẻ | Streaming |
+| 4 | **Card testing**: hơn 3 lần bị từ chối vì sai PIN / CVV, rồi có giao dịch được duyệt trong 10 phút | Thẻ | Streaming |
+| 5 | **Fan-in**: một tài khoản nhận tiền từ nhiều tài khoản khác nhau trong 24 giờ | AML | Streaming |
+| 6 | **Fan-out**: một tài khoản chuyển tiền tới nhiều tài khoản khác nhau trong 24 giờ | AML | Streaming |
+| 7 | **Chuyển vòng tròn**: A → B → C → A | AML | Batch (GraphFrames) |
 
-Giao dịch gian lận được sinh ra có chủ đích sẽ được ghi vào `ground_truth/` để đo precision / recall của các rule.
+Mỗi rule được chấm precision / recall bằng nhãn gốc của bộ dữ liệu.
 
 ---
 
 ## Chạy dự án
 
-> Phần này sẽ được cập nhật khi đã có `docker-compose.yml`.
+> Phần này sẽ được cập nhật khi đã có `docker-compose.yml` và script tải dữ liệu.
 
 Yêu cầu dự kiến:
 - Docker và Docker Compose
 - Khoảng **16GB RAM** cho toàn bộ stack (máy yếu hơn có thể dùng Redpanda thay Kafka và tắt Superset)
+- Tài khoản Kaggle và [API token](https://www.kaggle.com/docs/api) để tải dữ liệu
 
 ```bash
 git clone https://github.com/Nam1305/minibank-data-platform.git
 cd minibank-data-platform
+./scripts/download_data.sh     # tải dữ liệu Kaggle vào data/raw/
 cp .env.example .env
 docker compose up -d
 ```
@@ -110,14 +132,16 @@ docker compose up -d
 minibank-data-platform/
 ├── docker-compose.yml
 ├── .env.example
+├── scripts/          # tải dữ liệu Kaggle
+├── data/             # dữ liệu thô (không commit)
 ├── contracts/        # data contract cho từng nguồn
-├── services/         # worker sinh dữ liệu (kèm chaos mode)
+├── services/         # service phát lại dữ liệu (kèm chaos mode)
 ├── ingestion/        # cấu hình Debezium, Fluent Bit
 ├── spark/            # job streaming và batch
 ├── airflow/dags/
 ├── quality/          # data quality suites
 ├── dashboards/       # export Superset
-├── ground_truth/
+├── ground_truth/     # nhãn gốc và chaos log (không commit)
 └── docs/             # incidents, tuning, retro
 ```
 
@@ -128,5 +152,6 @@ minibank-data-platform/
 - `main` luôn chạy được. Mỗi task làm trên một branch `feat/<tên-ngắn>`.
 - Mọi PR phải được người còn lại review trước khi merge.
 - Sửa data contract trong `contracts/` trước, viết code sau.
-- Không commit `.env`, chỉ commit `.env.example`.
+- Không commit `.env`, `kaggle.json` và dữ liệu trong `data/`.
+- Pipeline không được đọc `ground_truth/`. Chỉ job chấm điểm rule được dùng nhãn.
 - Đặt tên: Kafka topic là `<domain>.<entity>`, bảng là `<layer>.<entity>` (ví dụ `silver.card_transactions`).
