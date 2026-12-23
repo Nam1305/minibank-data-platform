@@ -41,17 +41,39 @@ Bài toán nghiệp vụ là giả lập. Mục tiêu thật của dự án là 
 
 ---
 
-## 2. Vai trò
+## 2. Vai trò và phân công
 
-Cả hai cùng đóng vai **Data Engineer**. Việc được chia **theo luồng pipeline**, không chia theo chuyên môn, để ai cũng phải làm DE từ đầu đến cuối.
+Cả hai cùng đóng vai **Data Engineer**. Việc được chia **theo luồng pipeline** để ai cũng phải làm DE từ nguồn tới mart. Luồng nào giao cho ai thì dựa vào xuất phát điểm của từng người.
+
+### 2.1 Xuất phát điểm
 
 | | Người A | Người B |
 |---|---|---|
-| Sở hữu chính | **Luồng streaming** (CDC, Kafka, Spark Streaming, fraud, AML) | **Luồng batch** (API, file, Airflow, Silver/Gold) |
-| Phụ trách thêm | Viết các service phát lại dữ liệu (ngày 1–2) | Hạ tầng lakehouse (MinIO, Delta, Spark, Airflow), script tải dữ liệu |
+| Nền tảng | Software Engineering và AI: viết code, API, Docker, Git, biết precision / recall | Data: SQL, phân tích, đọc hiểu dữ liệu. Ít kinh nghiệm Software Engineering |
+| Cần học nhất | **Tư duy DE**: event time và processing time, grain của bảng, idempotency, dedup, SCD, chất lượng dữ liệu | **Công cụ và hạ tầng**: Docker, Kafka, Airflow, cấu hình Spark, viết service, Git |
+
+### 2.2 Phân công
+
+| | Người A (SE / AI) | Người B (Data) |
+|---|---|---|
+| Sở hữu chính | **Nguồn và luồng streaming**: service phát lại, `docker-compose.yml`, CDC, Kafka, Fluent Bit, Spark Streaming, rule fraud / AML, chấm điểm rule | **Luồng batch và mô hình dữ liệu**: khám phá dữ liệu, `contracts/`, Spark + Delta trên MinIO, Airflow, ingest API và file, Silver / Gold, đối soát |
+| Vì sao | Ngày 1–2 làm phần mình mạnh (code, hạ tầng) để mở đường cho cả nhóm. Từ ngày 3 phải tự xử lý event time, watermark, dedup, state: phần tư duy DE khó nhất | Ngày 1 dẫn phần dữ liệu (schema thật, contract, ngưỡng rule), là phần mình mạnh. Sau đó phải tự dựng Airflow, viết FastAPI, cấu hình Spark: phần công cụ còn yếu |
+| Ticket chéo (làm trong luồng của người kia, người kia kèm) | Silver `customers` dạng SCD2 (ngày 3) | Rule 1 velocity bằng Structured Streaming (ngày 4) |
+| Kèm người kia về | Git, Docker, debug, tổ chức code Python | Khám phá dữ liệu, SQL, grain, star schema, kiểm tra số liệu có hợp lý không |
 | Review | Mọi PR của B | Mọi PR của A |
 
 Ngày 6 hai người **đổi vai**: mỗi người review và tối ưu luồng của người kia.
+
+### 2.3 Cách học từ việc của nhau
+
+- **Pair ngày 1**: dựng `docker-compose.yml` (A gõ, B ngồi cùng, giữa buổi đổi người gõ) và khám phá dữ liệu (B gõ, A ngồi cùng).
+- **Giải thích lại khi review**: trước khi approve, người review viết 2–3 câu PR làm gì và vì sao làm vậy. Không viết được thì hỏi tiếp, không approve.
+- **Teach-back cuối ngày (15 phút)**: mỗi người giải thích một khái niệm vừa dùng trong ngày, ví dụ watermark, SCD2, `MERGE`, Kafka offset, checkpoint. Ghi một đoạn ngắn vào `docs/glossary.md`.
+- **Kẹt quá 1 giờ thì hỏi** người kia, không ngồi một mình cả buổi.
+- **Làm song song nhờ contract**: B không chờ luồng của A có dữ liệu thật trên Kafka mới viết Silver. B viết và test trên dữ liệu mẫu đúng `contracts/`, tạo bằng script từ `data/raw/` vào `data/sample/` (không commit).
+- **Dùng AI được**, nhưng tác giả phải giải thích được từng dòng mình đưa vào PR.
+
+Quy ước Git và PR: xem [git-branch-strategy.md](git-branch-strategy.md).
 
 ---
 
@@ -205,11 +227,11 @@ Ngưỡng N được chọn sau khi khám phá dữ liệu ở ngày 1. Mọi ru
 ## 6. Kế hoạch theo ngày
 
 ### Ngày 1: Nền móng (cả hai)
-- [ ] Tạo repo, quy ước branch và PR (xem mục 8), `.gitignore` gồm `data/`, `.env`, `kaggle.json`
+- [ ] Tạo repo, bật branch protection và squash merge (xem [git-branch-strategy.md](git-branch-strategy.md), mục 10), `.gitignore` gồm `data/`, `.env`, `kaggle.json`
 - [ ] **B**: `scripts/download_data.sh` tải 2 bộ Kaggle vào `data/raw/`
-- [ ] Cả hai: khám phá dữ liệu, xác nhận schema thật, chốt tập con (số user, khoảng thời gian, biến thể AML) và ngưỡng rule
-- [ ] Chốt **data contract** cho các nguồn trong `contracts/` (field, kiểu, ý nghĩa, khoá chính), dựa trên schema thật
-- [ ] `docker-compose.yml`: Postgres, Kafka, MinIO, Spark, Airflow chạy được
+- [ ] Cả hai, **B** dẫn: khám phá dữ liệu, xác nhận schema thật, chốt tập con (số user, khoảng thời gian, biến thể AML) và ngưỡng rule
+- [ ] **B** (A review): chốt **data contract** cho các nguồn trong `contracts/` (field, kiểu, ý nghĩa, khoá chính), dựa trên schema thật
+- [ ] **A** (pair với B): `docker-compose.yml` chạy được Postgres, Kafka, MinIO, Spark, Airflow
 - [ ] Chọn công cụ data quality (Great Expectations hoặc Soda)
 - [ ] **A**: khung phát lại chung (đọc file, `REPLAY_SPEED`, bỏ nhãn và xuất `ground_truth/`, `event_id`, `replay_state`, chaos mode)
 - [ ] **B**: Spark đọc và ghi được Delta trên MinIO, Airflow chạy được một DAG hello world
@@ -227,11 +249,13 @@ Ngưỡng N được chọn sau khi khám phá dữ liệu ở ngày 1. Mọi ru
 - [ ] **A**: Spark Streaming Kafka → Bronze cho mọi topic (checkpoint riêng cho từng stream)
 - [ ] **A**: Silver `card_transactions`, `card_auth_events` (watermark + dedup)
 - [ ] **B**: Silver `cards`, `bank_accounts`, `transfers` bằng `MERGE` từ CDC, quy đổi tiền tệ
-- [ ] **B**: Silver `customers` dạng **SCD2**, `credit_scores`
+- [ ] **A** (ticket chéo, B kèm): Silver `customers` dạng **SCD2**
+- [ ] **B**: Silver `credit_scores`
 - [ ] **B**: Silver `fx_rates`, `settlements`, bảng `quarantine`
 
 ### Ngày 4: Gold + Fraud + AML
-- [ ] **A**: rule gian lận thẻ 1–4 bằng Structured Streaming → `fraud_alerts`
+- [ ] **B** (ticket chéo, A kèm): rule 1 velocity bằng Structured Streaming → `fraud_alerts`
+- [ ] **A**: rule gian lận thẻ 2–4 → `fraud_alerts`
 - [ ] **A**: rule AML 5–6 bằng Structured Streaming → `aml_alerts`
 - [ ] **A**: job chấm điểm rule so với `ground_truth/` → `rule_evaluation`
 - [ ] **A** (nếu kịp): rule 7 chuyển vòng tròn bằng GraphFrames
@@ -279,8 +303,7 @@ Dự án được coi là xong khi chạy trọn kịch bản sau trên một m�
 
 ## 8. Quy ước làm việc
 
-- **Branch**: `main` luôn chạy được. Mỗi task một branch `feat/<tên-ngắn>`
-- **PR**: bắt buộc người kia review trước khi merge. PR mô tả rõ thay đổi và cách kiểm tra
+- **Git**: theo [git-branch-strategy.md](git-branch-strategy.md). Tóm tắt: `main` luôn chạy được, mỗi task một nhánh ngắn `<loại>/<phạm-vi>-<mô-tả>`, PR nhỏ, người kia approve rồi squash merge
 - **Data contract trước, code sau**: muốn đổi schema của một nguồn thì sửa `contracts/` trước, kèm thông báo cho người kia
 - **Không hard-code**: cấu hình qua `.env` (không commit `.env`, chỉ commit `.env.example`)
 - **Không commit dữ liệu**: `data/` và `kaggle.json` không bao giờ lên repo
@@ -296,6 +319,8 @@ Dự án được coi là xong khi chạy trọn kịch bản sau trên một m�
 minibank-data-platform/
 ├── PLAN.md
 ├── README.md
+├── git-branch-strategy.md
+├── .github/                # template PR
 ├── docker-compose.yml
 ├── .env.example
 ├── scripts/
@@ -320,7 +345,7 @@ minibank-data-platform/
 ├── quality/                # data quality suites
 ├── dashboards/             # export Superset
 ├── ground_truth/           # nhãn gốc và chaos_log (không commit)
-└── docs/                   # incidents.md, tuning.md, retro.md
+└── docs/                   # glossary.md, incidents.md, tuning.md, retro.md
 ```
 
 ---

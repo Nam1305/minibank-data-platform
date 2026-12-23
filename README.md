@@ -134,15 +134,15 @@ minibank-data-platform/
 ├── quality/          # data quality suites
 ├── dashboards/       # export Superset
 ├── ground_truth/     # nhãn gốc và chaos log (không commit)
-└── docs/             # incidents, tuning, retro
+└── docs/             # glossary, incidents, tuning, retro
 ```
 
 ---
 
 ## Quy ước đóng góp
 
-- `main` luôn chạy được. Mỗi task làm trên một branch `feat/<tên-ngắn>`.
-- Mọi PR phải được người còn lại review trước khi merge.
+- Quy trình Git (nhánh, commit, PR, review): xem [git-branch-strategy.md](git-branch-strategy.md). `main` luôn chạy được, mọi thay đổi đi qua PR và được người còn lại approve.
+- Phân công và cách hai người học từ việc của nhau: xem [PLAN.md, mục 2](PLAN.md#2-vai-trò-và-phân-công).
 - Sửa data contract trong `contracts/` trước, viết code sau.
 - Không commit `.env`, `kaggle.json` và dữ liệu trong `data/`.
 - Pipeline không được đọc `ground_truth/`. Chỉ job chấm điểm rule được dùng nhãn.
