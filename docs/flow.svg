@@ -1,0 +1,181 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1320 660" width="1320" height="660" font-family="Manrope, Segoe UI, Helvetica, Arial, sans-serif" role="img" aria-label="Sơ đồ động luồng dữ liệu MiniBank">
+<style>
+svg{--bg:#ffffff;--ink:#101418;--slate:#56616d;--line:#b9c2cb;--node:#f4f6f8;--yellow:#ffd84a;--blue:#2f5d8c;--red:#d62839;--orange:#d97706;
+--bz:#f6e8d9;--bzs:#b0743a;--sv:#eef1f4;--svs:#8d98a3;--gd:#fbf1cc;--gds:#c9a227}
+@media (prefers-color-scheme: dark){svg{--bg:#101418;--ink:#e9edf1;--slate:#9aa6b2;--line:#47515c;--node:#1a2129;--blue:#7fb0e6;--red:#ff5d6a;--orange:#f59e0b;
+--bz:#33261a;--bzs:#c98a4b;--sv:#262d36;--svs:#a9b3bd;--gd:#352e16;--gds:#e0b84a}}
+.bg{fill:var(--bg)}
+.edge{fill:none;stroke:var(--line);stroke-width:1.6}
+.ah{fill:var(--line)}
+.hd{font-size:12px;font-weight:700;fill:var(--slate)}
+.el{font-size:11px;fill:var(--slate)}
+.lake{fill:none;stroke:var(--line);stroke-dasharray:5 4;stroke-width:1.4}
+.b{fill:var(--node);stroke:var(--line);stroke-width:1.2}
+.bronze .b{fill:var(--bz);stroke:var(--bzs)}.silver .b{fill:var(--sv);stroke:var(--svs)}.gold .b{fill:var(--gd);stroke:var(--gds)}
+.t{font-size:13.5px;font-weight:700;fill:var(--ink)}
+.s{font-size:12px;fill:var(--slate)}
+.bar0{fill:var(--line)}.bar1{fill:var(--ink)}
+.pt{stroke:var(--ink);stroke-width:1}
+.card,.auth{fill:var(--yellow)}.cdc{fill:var(--blue)}.bat,.settle{fill:var(--slate)}
+.rec{fill:var(--slate);stroke:none}.mart{fill:var(--gds)}
+.alert{fill:var(--red);stroke:var(--bg);stroke-width:1.5}
+.fraud{stroke:var(--red);stroke-width:2.6}
+.bad{fill:var(--bg);stroke:var(--red);stroke-width:1.6;stroke-dasharray:2 1.5}
+.flash{fill:none;stroke:var(--red);stroke-width:2.6}
+.lg{font-size:12px;fill:var(--slate)}
+</style>
+<rect class="bg" width="1320" height="660"/>
+<defs><marker id="ah" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L8 4L0 8z" class="ah"/></marker></defs>
+<text x="16" y="22" class="hd">Dữ liệu</text>
+<text x="124" y="22" class="hd">Service phát lại</text>
+<text x="304" y="22" class="hd">Vận chuyển</text>
+<text x="454" y="22" class="hd">Broker · điều phối</text>
+<text x="630" y="22" class="hd">Lakehouse</text>
+<text x="1170" y="22" class="hd">Phục vụ</text>
+<rect x="615" y="130" width="490" height="345" rx="14" class="lake"/>
+<text x="627" y="466" class="hd">Delta Lake trên MinIO</text>
+<path class="edge" d="M100 79C112 79 112 79 124 79" marker-end="url(#ah)"/>
+<path class="edge" d="M100 169C112 169 112 169 124 169" marker-end="url(#ah)"/>
+<path class="edge" d="M100 259C112 259 112 259 124 259" marker-end="url(#ah)"/>
+<path class="edge" d="M100 489C112 489 112 489 124 489" marker-end="url(#ah)"/>
+<path class="edge" d="M100 579C112 579 112 579 124 579" marker-end="url(#ah)"/>
+<path class="edge" d="M280 79C292 79 292 79 304 79" marker-end="url(#ah)"/>
+<path class="edge" d="M424 79C439 79 439 94 454 94" marker-end="url(#ah)"/>
+<path class="edge" d="M280 169C367 169 367 178 454 178" marker-end="url(#ah)"/>
+<path class="edge" d="M280 259C292 259 292 259 304 259" marker-end="url(#ah)"/>
+<path class="edge" d="M424 259C439 259 439 264 454 264" marker-end="url(#ah)"/>
+<path class="edge" d="M280 399C367 399 367 412 454 412" marker-end="url(#ah)"/>
+<path class="edge" d="M280 489C367 489 367 496 454 496" marker-end="url(#ah)"/>
+<path class="edge" d="M280 579C292 579 292 579 304 579" marker-end="url(#ah)"/>
+<path class="edge" d="M424 579C439 579 439 580 454 580" marker-end="url(#ah)"/>
+<path class="edge" d="M584 178C607 178 607 205 630 205" marker-end="url(#ah)"/>
+<path class="edge" d="M584 460C607 460 607 268 630 268" marker-end="url(#ah)"/>
+<path class="edge" d="M584 94C692 94 692 72 800 72" marker-end="url(#ah)"/>
+<path class="edge" d="M740 225C770 225 770 225 800 225" marker-end="url(#ah)"/>
+<path class="edge" d="M740 285C770 285 770 429 800 429" marker-end="url(#ah)"/>
+<path class="edge" d="M920 225C950 225 950 225 980 225" marker-end="url(#ah)"/>
+<path class="edge" d="M920 70C1045 70 1045 70 1170 70" marker-end="url(#ah)"/>
+<path class="edge" d="M1090 205C1130 205 1130 100 1170 100" marker-end="url(#ah)"/>
+<path class="edge" d="M1235 120L1235 220" marker-end="url(#ah)"/>
+<text x="770" y="214" class="el" text-anchor="middle">Spark</text>
+<text x="950" y="214" class="el" text-anchor="middle">Spark</text>
+<text x="692" y="64" class="el" text-anchor="middle">Structured Streaming</text>
+<text x="1045" y="60" class="el" text-anchor="middle">fraud_alerts · aml_alerts</text>
+<text x="1128" y="192" class="el" text-anchor="middle">mart</text>
+<g class=""><rect class="b" x="16" y="40" width="84" height="568" rx="10"/>
+<text x="28" y="65" class="t">Kaggle</text>
+<text x="28" y="82" class="s">data/raw</text>
+<text x="28" y="112" class="s">IBM Card</text>
+<text x="28" y="128" class="s">IBM AML</text>
+<text x="28" y="572" class="s">nhãn tách</text>
+<text x="28" y="588" class="s">riêng →</text>
+<text x="26" y="604" class="s" style="font-size:10.5px">ground_truth</text>
+</g>
+<g class=""><rect class="b" x="124" y="50" width="156" height="58" rx="10"/>
+<circle class="pt cdc" cx="139" cy="71" r="5"/>
+<text x="150" y="75" class="t">core-banking</text>
+<text x="136" y="94" class="s">Postgres · CDC</text>
+</g>
+<g class=""><rect class="b" x="124" y="140" width="156" height="58" rx="10"/>
+<circle class="pt card" cx="139" cy="161" r="5"/>
+<text x="150" y="165" class="t">card-gateway</text>
+<text x="136" y="184" class="s">event · Kafka</text>
+</g>
+<g class=""><rect class="b" x="124" y="230" width="156" height="58" rx="10"/>
+<rect class="pt auth" x="134" y="246" width="9" height="9"/>
+<text x="150" y="255" class="t">card-gateway</text>
+<text x="136" y="274" class="s">auth log · file</text>
+</g>
+<g class=""><rect class="b" x="124" y="370" width="156" height="58" rx="10"/>
+<circle class="pt bat" cx="139" cy="391" r="5"/>
+<text x="150" y="395" class="t">fx-rate-api</text>
+<text x="136" y="414" class="s">REST · tỷ giá</text>
+</g>
+<g class=""><rect class="b" x="124" y="460" width="156" height="58" rx="10"/>
+<circle class="pt bat" cx="139" cy="481" r="5"/>
+<text x="150" y="485" class="t">credit-bureau-api</text>
+<text x="136" y="504" class="s">REST · FICO</text>
+</g>
+<g class=""><rect class="b" x="124" y="550" width="156" height="58" rx="10"/>
+<rect class="pt settle" x="134" y="566" width="9" height="9"/>
+<text x="150" y="575" class="t">settlement-file</text>
+<text x="136" y="594" class="s">CSV cuối ngày</text>
+</g>
+<g class=""><rect class="b" x="304" y="50" width="120" height="58" rx="10"/>
+<text x="316" y="75" class="t">Postgres</text>
+<text x="316" y="94" class="s">→ Debezium</text>
+</g>
+<g class=""><rect class="b" x="304" y="230" width="120" height="58" rx="10"/>
+<text x="316" y="255" class="t">Fluent Bit</text>
+<text x="316" y="274" class="s">tail file log</text>
+</g>
+<g class=""><rect class="b" x="304" y="550" width="120" height="58" rx="10"/>
+<text x="316" y="575" class="t">MinIO</text>
+<text x="316" y="594" class="s">landing/</text>
+</g>
+<g class=""><rect class="b" x="454" y="50" width="130" height="238" rx="10"/>
+<text x="466" y="75" class="t">Kafka</text>
+<text x="466" y="100" class="s">cdc.public.*</text>
+<text x="466" y="184" class="s">card.transactions</text>
+<text x="466" y="270" class="s">card.auth_logs</text>
+</g>
+<g class=""><rect class="b" x="454" y="370" width="130" height="238" rx="10"/>
+<text x="466" y="395" class="t">Airflow</text>
+<text x="466" y="416" class="s">pull_fx · mỗi giờ</text>
+<text x="466" y="446" class="s">daily_pipeline</text>
+<text x="466" y="500" class="s">pull_credit · 06:00</text>
+<text x="466" y="584" class="s">settle_sensor</text>
+</g>
+<g class=""><rect class="b" x="800" y="30" width="120" height="76" rx="10"/>
+<text x="812" y="55" class="t">Fraud / AML</text>
+<text x="812" y="74" class="s">rule 1–6 · stream</text>
+</g>
+<g class="bronze"><rect class="b" x="630" y="150" width="110" height="150" rx="10"/>
+<text x="642" y="175" class="t">Bronze</text>
+<text x="642" y="194" class="s">thô · append</text>
+<text x="642" y="210" class="s">chờ batch</text>
+</g>
+<g class="silver"><rect class="b" x="800" y="150" width="120" height="150" rx="10"/>
+<text x="812" y="175" class="t">Silver</text>
+<text x="812" y="194" class="s">dedup · SCD2</text>
+<text x="812" y="210" class="s">quy đổi USD</text>
+</g>
+<g class="gold"><rect class="b" x="980" y="150" width="110" height="150" rx="10"/>
+<text x="992" y="175" class="t">Gold</text>
+<text x="992" y="194" class="s">star schema</text>
+<text x="992" y="210" class="s">customer_360</text>
+</g>
+<g class=""><rect class="b" x="800" y="400" width="120" height="58" rx="10"/>
+<text x="812" y="425" class="t">quarantine</text>
+<text x="812" y="444" class="s">bản ghi lỗi</text>
+</g>
+<g class=""><rect class="b" x="1170" y="40" width="130" height="80" rx="10"/>
+<text x="1182" y="65" class="t">Postgres</text>
+<text x="1182" y="84" class="s">serving</text>
+</g>
+<g class=""><rect class="b" x="1170" y="220" width="130" height="80" rx="10"/>
+<text x="1182" y="245" class="t">Superset</text>
+<text x="1182" y="264" class="s">dashboard</text>
+</g>
+<rect x="466" y="456" width="106" height="6" rx="3" class="bar0"/>
+<rect x="466" y="456" width="0" height="6" rx="3" class="bar1"><animate attributeName="width" values="0;0;106;106;0" keyTimes="0.0000;0.5417;0.8083;0.8417;1.0000" dur="12.0s" repeatCount="indefinite"/></rect>
+<g><circle class="pt card" r="4.5" opacity="0"><animateMotion path="M100 169C112 169 112 169 124 169L280 169C367 169 367 178 454 178L584 178C607 178 607 205 630 205L740 225C770 225 770 225 800 225" dur="12.0s" begin="-11.70s" repeatCount="indefinite" calcMode="linear" keyPoints="0;1;1" keyTimes="0.0000;0.4942;1.0000"/><animate attributeName="opacity" values="1;1;0;0" keyTimes="0.0000;0.4942;0.4952;1.0000" dur="12.0s" begin="-11.70s" repeatCount="indefinite" calcMode="discrete"/></circle><circle class="pt card" r="4.5" opacity="0"><animateMotion path="M100 169C112 169 112 169 124 169L280 169C367 169 367 178 454 178L584 178C607 178 607 205 630 205L740 225C770 225 770 225 800 225" dur="12.0s" begin="-10.70s" repeatCount="indefinite" calcMode="linear" keyPoints="0;1;1" keyTimes="0.0000;0.4942;1.0000"/><animate attributeName="opacity" values="1;1;0;0" keyTimes="0.0000;0.4942;0.4952;1.0000" dur="12.0s" begin="-10.70s" repeatCount="indefinite" calcMode="discrete"/></circle><circle class="pt card" r="4.5" opacity="0"><animateMotion path="M100 169C112 169 112 169 124 169L280 169C367 169 367 178 454 178L584 178C607 178 607 205 630 205L740 225C770 225 770 225 800 225" dur="12.0s" begin="-9.70s" repeatCount="indefinite" calcMode="linear" keyPoints="0;1;1" keyTimes="0.0000;0.4942;1.0000"/><animate attributeName="opacity" values="1;1;0;0" keyTimes="0.0000;0.4942;0.4952;1.0000" dur="12.0s" begin="-9.70s" repeatCount="indefinite" calcMode="discrete"/></circle><circle class="pt card" r="4.5" opacity="0"><animateMotion path="M100 169C112 169 112 169 124 169L280 169C367 169 367 178 454 178L584 178C607 178 607 205 630 205L740 225C770 225 770 225 800 225" dur="12.0s" begin="-8.70s" repeatCount="indefinite" calcMode="linear" keyPoints="0;1;1" keyTimes="0.0000;0.4942;1.0000"/><animate attributeName="opacity" values="1;1;0;0" keyTimes="0.0000;0.4942;0.4952;1.0000" dur="12.0s" begin="-8.70s" repeatCount="indefinite" calcMode="discrete"/></circle><circle class="pt card" r="4.5" opacity="0"><animateMotion path="M100 169C112 169 112 169 124 169L280 169C367 169 367 178 454 178L584 178C607 178 607 205 630 205L740 225C770 225 770 225 800 225" dur="12.0s" begin="-7.70s" repeatCount="indefinite" calcMode="linear" keyPoints="0;1;1" keyTimes="0.0000;0.4942;1.0000"/><animate attributeName="opacity" values="1;1;0;0" keyTimes="0.0000;0.4942;0.4952;1.0000" dur="12.0s" begin="-7.70s" repeatCount="indefinite" calcMode="discrete"/></circle><circle class="pt card" r="4.5" opacity="0"><animateMotion path="M100 169C112 169 112 169 124 169L280 169C367 169 367 178 454 178L584 178C607 178 607 205 630 205L740 225C770 225 770 225 800 225" dur="12.0s" begin="-6.70s" repeatCount="indefinite" calcMode="linear" keyPoints="0;1;1" keyTimes="0.0000;0.4942;1.0000"/><animate attributeName="opacity" values="1;1;0;0" keyTimes="0.0000;0.4942;0.4952;1.0000" dur="12.0s" begin="-6.70s" repeatCount="indefinite" calcMode="discrete"/></circle><circle class="pt card" r="4.5" opacity="0"><animateMotion path="M100 169C112 169 112 169 124 169L280 169C367 169 367 178 454 178L584 178C607 178 607 205 630 205L740 225C770 225 770 225 800 225" dur="12.0s" begin="-5.70s" repeatCount="indefinite" calcMode="linear" keyPoints="0;1;1" keyTimes="0.0000;0.4942;1.0000"/><animate attributeName="opacity" values="1;1;0;0" keyTimes="0.0000;0.4942;0.4952;1.0000" dur="12.0s" begin="-5.70s" repeatCount="indefinite" calcMode="discrete"/></circle><circle class="pt card" r="4.5" opacity="0"><animateMotion path="M100 169C112 169 112 169 124 169L280 169C367 169 367 178 454 178L584 178C607 178 607 205 630 205L740 225C770 225 770 225 800 225" dur="12.0s" begin="-4.70s" repeatCount="indefinite" calcMode="linear" keyPoints="0;1;1" keyTimes="0.0000;0.4942;1.0000"/><animate attributeName="opacity" values="1;1;0;0" keyTimes="0.0000;0.4942;0.4952;1.0000" dur="12.0s" begin="-4.70s" repeatCount="indefinite" calcMode="discrete"/></circle><circle class="pt card" r="4.5" opacity="0"><animateMotion path="M100 169C112 169 112 169 124 169L280 169C367 169 367 178 454 178L584 178C607 178 607 205 630 205L740 225C770 225 770 225 800 225" dur="12.0s" begin="-3.70s" repeatCount="indefinite" calcMode="linear" keyPoints="0;1;1" keyTimes="0.0000;0.4942;1.0000"/><animate attributeName="opacity" values="1;1;0;0" keyTimes="0.0000;0.4942;0.4952;1.0000" dur="12.0s" begin="-3.70s" repeatCount="indefinite" calcMode="discrete"/></circle><circle class="pt card" r="4.5" opacity="0"><animateMotion path="M100 169C112 169 112 169 124 169L280 169C367 169 367 178 454 178L584 178C607 178 607 205 630 205L740 225C770 225 770 225 800 225" dur="12.0s" begin="-2.70s" repeatCount="indefinite" calcMode="linear" keyPoints="0;1;1" keyTimes="0.0000;0.4942;1.0000"/><animate attributeName="opacity" values="1;1;0;0" keyTimes="0.0000;0.4942;0.4952;1.0000" dur="12.0s" begin="-2.70s" repeatCount="indefinite" calcMode="discrete"/></circle><circle class="pt card" r="4.5" opacity="0"><animateMotion path="M100 169C112 169 112 169 124 169L280 169C367 169 367 178 454 178L584 178C607 178 607 205 630 205L740 225C770 225 770 225 800 225" dur="12.0s" begin="-1.70s" repeatCount="indefinite" calcMode="linear" keyPoints="0;1;1" keyTimes="0.0000;0.4942;1.0000"/><animate attributeName="opacity" values="1;1;0;0" keyTimes="0.0000;0.4942;0.4952;1.0000" dur="12.0s" begin="-1.70s" repeatCount="indefinite" calcMode="discrete"/></circle><circle class="pt card" r="4.5" opacity="0"><animateMotion path="M100 169C112 169 112 169 124 169L280 169C367 169 367 178 454 178L584 178C607 178 607 205 630 205L740 225C770 225 770 225 800 225" dur="12.0s" begin="-0.70s" repeatCount="indefinite" calcMode="linear" keyPoints="0;1;1" keyTimes="0.0000;0.4942;1.0000"/><animate attributeName="opacity" values="1;1;0;0" keyTimes="0.0000;0.4942;0.4952;1.0000" dur="12.0s" begin="-0.70s" repeatCount="indefinite" calcMode="discrete"/></circle><rect class="pt auth" x="-4" y="-4" width="8" height="8" opacity="0"><animateMotion path="M100 259C112 259 112 259 124 259L280 259C292 259 292 259 304 259L424 259C439 259 439 264 454 264L584 178C607 178 607 205 630 205L740 225C770 225 770 225 800 225" dur="12.0s" begin="-11.10s" repeatCount="indefinite" calcMode="linear" keyPoints="0;1;1" keyTimes="0.0000;0.5123;1.0000"/><animate attributeName="opacity" values="1;1;0;0" keyTimes="0.0000;0.5123;0.5133;1.0000" dur="12.0s" begin="-11.10s" repeatCount="indefinite" calcMode="discrete"/></rect><rect class="pt auth" x="-4" y="-4" width="8" height="8" opacity="0"><animateMotion path="M100 259C112 259 112 259 124 259L280 259C292 259 292 259 304 259L424 259C439 259 439 264 454 264L584 178C607 178 607 205 630 205L740 225C770 225 770 225 800 225" dur="12.0s" begin="-9.10s" repeatCount="indefinite" calcMode="linear" keyPoints="0;1;1" keyTimes="0.0000;0.5123;1.0000"/><animate attributeName="opacity" values="1;1;0;0" keyTimes="0.0000;0.5123;0.5133;1.0000" dur="12.0s" begin="-9.10s" repeatCount="indefinite" calcMode="discrete"/></rect><rect class="pt auth" x="-4" y="-4" width="8" height="8" opacity="0"><animateMotion path="M100 259C112 259 112 259 124 259L280 259C292 259 292 259 304 259L424 259C439 259 439 264 454 264L584 178C607 178 607 205 630 205L740 225C770 225 770 225 800 225" dur="12.0s" begin="-7.10s" repeatCount="indefinite" calcMode="linear" keyPoints="0;1;1" keyTimes="0.0000;0.5123;1.0000"/><animate attributeName="opacity" values="1;1;0;0" keyTimes="0.0000;0.5123;0.5133;1.0000" dur="12.0s" begin="-7.10s" repeatCount="indefinite" calcMode="discrete"/></rect><rect class="pt auth" x="-4" y="-4" width="8" height="8" opacity="0"><animateMotion path="M100 259C112 259 112 259 124 259L280 259C292 259 292 259 304 259L424 259C439 259 439 264 454 264L584 178C607 178 607 205 630 205L740 225C770 225 770 225 800 225" dur="12.0s" begin="-5.10s" repeatCount="indefinite" calcMode="linear" keyPoints="0;1;1" keyTimes="0.0000;0.5123;1.0000"/><animate attributeName="opacity" values="1;1;0;0" keyTimes="0.0000;0.5123;0.5133;1.0000" dur="12.0s" begin="-5.10s" repeatCount="indefinite" calcMode="discrete"/></rect><rect class="pt auth" x="-4" y="-4" width="8" height="8" opacity="0"><animateMotion path="M100 259C112 259 112 259 124 259L280 259C292 259 292 259 304 259L424 259C439 259 439 264 454 264L584 178C607 178 607 205 630 205L740 225C770 225 770 225 800 225" dur="12.0s" begin="-3.10s" repeatCount="indefinite" calcMode="linear" keyPoints="0;1;1" keyTimes="0.0000;0.5123;1.0000"/><animate attributeName="opacity" values="1;1;0;0" keyTimes="0.0000;0.5123;0.5133;1.0000" dur="12.0s" begin="-3.10s" repeatCount="indefinite" calcMode="discrete"/></rect><rect class="pt auth" x="-4" y="-4" width="8" height="8" opacity="0"><animateMotion path="M100 259C112 259 112 259 124 259L280 259C292 259 292 259 304 259L424 259C439 259 439 264 454 264L584 178C607 178 607 205 630 205L740 225C770 225 770 225 800 225" dur="12.0s" begin="-1.10s" repeatCount="indefinite" calcMode="linear" keyPoints="0;1;1" keyTimes="0.0000;0.5123;1.0000"/><animate attributeName="opacity" values="1;1;0;0" keyTimes="0.0000;0.5123;0.5133;1.0000" dur="12.0s" begin="-1.10s" repeatCount="indefinite" calcMode="discrete"/></rect><circle class="pt cdc" r="4.5" opacity="0"><animateMotion path="M100 79C112 79 112 79 124 79L280 79C292 79 292 79 304 79L424 79C439 79 439 94 454 94L584 178C607 178 607 205 630 205" dur="12.0s" begin="-10.50s" repeatCount="indefinite" calcMode="linear" keyPoints="0;1;1" keyTimes="0.0000;0.3951;1.0000"/><animate attributeName="opacity" values="1;1;0;0" keyTimes="0.0000;0.3951;0.3961;1.0000" dur="12.0s" begin="-10.50s" repeatCount="indefinite" calcMode="discrete"/></circle><circle class="pt cdc" r="4.5" opacity="0"><animateMotion path="M100 79C112 79 112 79 124 79L280 79C292 79 292 79 304 79L424 79C439 79 439 94 454 94L584 178C607 178 607 205 630 205" dur="12.0s" begin="-8.50s" repeatCount="indefinite" calcMode="linear" keyPoints="0;1;1" keyTimes="0.0000;0.3951;1.0000"/><animate attributeName="opacity" values="1;1;0;0" keyTimes="0.0000;0.3951;0.3961;1.0000" dur="12.0s" begin="-8.50s" repeatCount="indefinite" calcMode="discrete"/></circle><circle class="pt cdc" r="4.5" opacity="0"><animateMotion path="M100 79C112 79 112 79 124 79L280 79C292 79 292 79 304 79L424 79C439 79 439 94 454 94L584 178C607 178 607 205 630 205" dur="12.0s" begin="-6.50s" repeatCount="indefinite" calcMode="linear" keyPoints="0;1;1" keyTimes="0.0000;0.3951;1.0000"/><animate attributeName="opacity" values="1;1;0;0" keyTimes="0.0000;0.3951;0.3961;1.0000" dur="12.0s" begin="-6.50s" repeatCount="indefinite" calcMode="discrete"/></circle><circle class="pt cdc" r="4.5" opacity="0"><animateMotion path="M100 79C112 79 112 79 124 79L280 79C292 79 292 79 304 79L424 79C439 79 439 94 454 94L584 178C607 178 607 205 630 205" dur="12.0s" begin="-4.50s" repeatCount="indefinite" calcMode="linear" keyPoints="0;1;1" keyTimes="0.0000;0.3951;1.0000"/><animate attributeName="opacity" values="1;1;0;0" keyTimes="0.0000;0.3951;0.3961;1.0000" dur="12.0s" begin="-4.50s" repeatCount="indefinite" calcMode="discrete"/></circle><circle class="pt cdc" r="4.5" opacity="0"><animateMotion path="M100 79C112 79 112 79 124 79L280 79C292 79 292 79 304 79L424 79C439 79 439 94 454 94L584 178C607 178 607 205 630 205" dur="12.0s" begin="-2.50s" repeatCount="indefinite" calcMode="linear" keyPoints="0;1;1" keyTimes="0.0000;0.3951;1.0000"/><animate attributeName="opacity" values="1;1;0;0" keyTimes="0.0000;0.3951;0.3961;1.0000" dur="12.0s" begin="-2.50s" repeatCount="indefinite" calcMode="discrete"/></circle><circle class="pt cdc" r="4.5" opacity="0"><animateMotion path="M100 79C112 79 112 79 124 79L280 79C292 79 292 79 304 79L424 79C439 79 439 94 454 94L584 178C607 178 607 205 630 205" dur="12.0s" begin="-0.50s" repeatCount="indefinite" calcMode="linear" keyPoints="0;1;1" keyTimes="0.0000;0.3951;1.0000"/><animate attributeName="opacity" values="1;1;0;0" keyTimes="0.0000;0.3951;0.3961;1.0000" dur="12.0s" begin="-0.50s" repeatCount="indefinite" calcMode="discrete"/></circle><circle class="pt bat" r="4.5" opacity="0"><animateMotion path="M280 399C367 399 367 412 454 412L584 460C607 460 607 268 630 268" dur="12.0s" begin="-11.40s" repeatCount="indefinite" calcMode="linear" keyPoints="0;1;1" keyTimes="0.0000;0.3580;1.0000"/><animate attributeName="opacity" values="1;1;0;0" keyTimes="0.0000;0.3580;0.3590;1.0000" dur="12.0s" begin="-11.40s" repeatCount="indefinite" calcMode="discrete"/></circle><circle class="pt bat" r="4.5" opacity="0"><animateMotion path="M280 399C367 399 367 412 454 412L584 460C607 460 607 268 630 268" dur="12.0s" begin="-5.40s" repeatCount="indefinite" calcMode="linear" keyPoints="0;1;1" keyTimes="0.0000;0.3580;1.0000"/><animate attributeName="opacity" values="1;1;0;0" keyTimes="0.0000;0.3580;0.3590;1.0000" dur="12.0s" begin="-5.40s" repeatCount="indefinite" calcMode="discrete"/></circle><circle class="pt bat" r="4.5" opacity="0"><animateMotion path="M280 489C367 489 367 496 454 496L584 460C607 460 607 268 630 268" dur="12.0s" begin="-8.80s" repeatCount="indefinite" calcMode="linear" keyPoints="0;1;1" keyTimes="0.0000;0.3551;1.0000"/><animate attributeName="opacity" values="1;1;0;0" keyTimes="0.0000;0.3551;0.3561;1.0000" dur="12.0s" begin="-8.80s" repeatCount="indefinite" calcMode="discrete"/></circle><circle class="pt bat" r="4.5" opacity="0"><animateMotion path="M280 489C367 489 367 496 454 496L584 460C607 460 607 268 630 268" dur="12.0s" begin="-8.30s" repeatCount="indefinite" calcMode="linear" keyPoints="0;1;1" keyTimes="0.0000;0.3551;1.0000"/><animate attributeName="opacity" values="1;1;0;0" keyTimes="0.0000;0.3551;0.3561;1.0000" dur="12.0s" begin="-8.30s" repeatCount="indefinite" calcMode="discrete"/></circle><rect class="pt settle" x="-5.5" y="-6.5" width="11" height="13" opacity="0"><animateMotion path="M100 579C112 579 112 579 124 579L280 579C292 579 292 579 304 579L424 579C439 579 439 580 454 580L584 460C607 460 607 268 630 268" dur="12.0s" begin="-11.00s" repeatCount="indefinite" calcMode="linear" keyPoints="0;1;1" keyTimes="0.0000;0.5091;1.0000"/><animate attributeName="opacity" values="1;1;0;0" keyTimes="0.0000;0.5091;0.5101;1.0000" dur="12.0s" begin="-11.00s" repeatCount="indefinite" calcMode="discrete"/></rect><circle class="pt card" r="4.5" opacity="0"><animateMotion path="M100 169C112 169 112 169 124 169L280 169C367 169 367 178 454 178L584 94C692 94 692 72 800 72" dur="12.0s" begin="-9.60s" repeatCount="indefinite" calcMode="linear" keyPoints="0;1;1" keyTimes="0.0000;0.5046;1.0000"/><animate attributeName="opacity" values="1;1;0;0" keyTimes="0.0000;0.5046;0.5056;1.0000" dur="12.0s" begin="-9.60s" repeatCount="indefinite" calcMode="discrete"/></circle><circle class="pt card" r="4.5" opacity="0"><animateMotion path="M100 169C112 169 112 169 124 169L280 169C367 169 367 178 454 178L584 94C692 94 692 72 800 72" dur="12.0s" begin="-3.60s" repeatCount="indefinite" calcMode="linear" keyPoints="0;1;1" keyTimes="0.0000;0.5046;1.0000"/><animate attributeName="opacity" values="1;1;0;0" keyTimes="0.0000;0.5046;0.5056;1.0000" dur="12.0s" begin="-3.60s" repeatCount="indefinite" calcMode="discrete"/></circle><circle class="pt card fraud" r="4.5" opacity="0"><animateMotion path="M100 169C112 169 112 169 124 169L280 169C367 169 367 178 454 178L584 94C692 94 692 72 800 72" dur="12.0s" begin="0s" repeatCount="indefinite" calcMode="linear" keyPoints="0;1;1" keyTimes="0.0000;0.5046;1.0000"/><animate attributeName="opacity" values="1;1;0;0" keyTimes="0.0000;0.5046;0.5056;1.0000" dur="12.0s" begin="0s" repeatCount="indefinite" calcMode="discrete"/></circle><circle class="pt alert" r="6" opacity="0"><animateMotion path="M920 70C1045 70 1045 70 1170 70L1235 120L1235 220" dur="12.0s" begin="0s" repeatCount="indefinite" calcMode="linear" keyPoints="0;0;1;1" keyTimes="0.0000;0.5046;0.8047;1.0000"/><animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0.0000;0.5036;0.5046;0.8047;0.8057;1.0000" dur="12.0s" begin="0s" repeatCount="indefinite" calcMode="discrete"/></circle><circle class="pt rec" r="3.5" opacity="0"><animateMotion path="M740 225C770 225 770 225 800 225L920 225C950 225 950 225 980 225" dur="12.0s" begin="0s" repeatCount="indefinite" calcMode="linear" keyPoints="0;0;1;1" keyTimes="0.0000;0.5417;0.7083;1.0000"/><animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0.0000;0.5407;0.5417;0.7083;0.7093;1.0000" dur="12.0s" begin="0s" repeatCount="indefinite" calcMode="discrete"/></circle><circle class="pt rec" r="3.5" opacity="0"><animateMotion path="M740 225C770 225 770 225 800 225L920 225C950 225 950 225 980 225" dur="12.0s" begin="0s" repeatCount="indefinite" calcMode="linear" keyPoints="0;0;1;1" keyTimes="0.0000;0.5542;0.7208;1.0000"/><animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0.0000;0.5532;0.5542;0.7208;0.7218;1.0000" dur="12.0s" begin="0s" repeatCount="indefinite" calcMode="discrete"/></circle><circle class="pt rec" r="3.5" opacity="0"><animateMotion path="M740 225C770 225 770 225 800 225L920 225C950 225 950 225 980 225" dur="12.0s" begin="0s" repeatCount="indefinite" calcMode="linear" keyPoints="0;0;1;1" keyTimes="0.0000;0.5667;0.7333;1.0000"/><animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0.0000;0.5657;0.5667;0.7333;0.7343;1.0000" dur="12.0s" begin="0s" repeatCount="indefinite" calcMode="discrete"/></circle><circle class="pt rec" r="3.5" opacity="0"><animateMotion path="M740 225C770 225 770 225 800 225L920 225C950 225 950 225 980 225" dur="12.0s" begin="0s" repeatCount="indefinite" calcMode="linear" keyPoints="0;0;1;1" keyTimes="0.0000;0.5792;0.7458;1.0000"/><animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0.0000;0.5782;0.5792;0.7458;0.7468;1.0000" dur="12.0s" begin="0s" repeatCount="indefinite" calcMode="discrete"/></circle><circle class="pt rec" r="3.5" opacity="0"><animateMotion path="M740 225C770 225 770 225 800 225L920 225C950 225 950 225 980 225" dur="12.0s" begin="0s" repeatCount="indefinite" calcMode="linear" keyPoints="0;0;1;1" keyTimes="0.0000;0.5917;0.7583;1.0000"/><animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0.0000;0.5907;0.5917;0.7583;0.7593;1.0000" dur="12.0s" begin="0s" repeatCount="indefinite" calcMode="discrete"/></circle><circle class="pt rec" r="3.5" opacity="0"><animateMotion path="M740 225C770 225 770 225 800 225L920 225C950 225 950 225 980 225" dur="12.0s" begin="0s" repeatCount="indefinite" calcMode="linear" keyPoints="0;0;1;1" keyTimes="0.0000;0.6042;0.7708;1.0000"/><animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0.0000;0.6032;0.6042;0.7708;0.7718;1.0000" dur="12.0s" begin="0s" repeatCount="indefinite" calcMode="discrete"/></circle><circle class="pt rec" r="3.5" opacity="0"><animateMotion path="M740 225C770 225 770 225 800 225L920 225C950 225 950 225 980 225" dur="12.0s" begin="0s" repeatCount="indefinite" calcMode="linear" keyPoints="0;0;1;1" keyTimes="0.0000;0.6167;0.7833;1.0000"/><animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0.0000;0.6157;0.6167;0.7833;0.7843;1.0000" dur="12.0s" begin="0s" repeatCount="indefinite" calcMode="discrete"/></circle><circle class="pt rec" r="3.5" opacity="0"><animateMotion path="M740 225C770 225 770 225 800 225L920 225C950 225 950 225 980 225" dur="12.0s" begin="0s" repeatCount="indefinite" calcMode="linear" keyPoints="0;0;1;1" keyTimes="0.0000;0.6292;0.7958;1.0000"/><animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0.0000;0.6282;0.6292;0.7958;0.7968;1.0000" dur="12.0s" begin="0s" repeatCount="indefinite" calcMode="discrete"/></circle><circle class="pt mart" r="5" opacity="0"><animateMotion path="M1090 205C1130 205 1130 100 1170 100L1235 120L1235 220" dur="12.0s" begin="0s" repeatCount="indefinite" calcMode="linear" keyPoints="0;0;1;1" keyTimes="0.0000;0.7083;0.9220;1.0000"/><animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0.0000;0.7073;0.7083;0.9220;0.9230;1.0000" dur="12.0s" begin="0s" repeatCount="indefinite" calcMode="discrete"/></circle><circle class="pt mart" r="5" opacity="0"><animateMotion path="M1090 205C1130 205 1130 100 1170 100L1235 120L1235 220" dur="12.0s" begin="0s" repeatCount="indefinite" calcMode="linear" keyPoints="0;0;1;1" keyTimes="0.0000;0.7292;0.9429;1.0000"/><animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0.0000;0.7282;0.7292;0.9429;0.9439;1.0000" dur="12.0s" begin="0s" repeatCount="indefinite" calcMode="discrete"/></circle><circle class="pt mart" r="5" opacity="0"><animateMotion path="M1090 205C1130 205 1130 100 1170 100L1235 120L1235 220" dur="12.0s" begin="0s" repeatCount="indefinite" calcMode="linear" keyPoints="0;0;1;1" keyTimes="0.0000;0.7500;0.9637;1.0000"/><animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0.0000;0.7490;0.7500;0.9637;0.9647;1.0000" dur="12.0s" begin="0s" repeatCount="indefinite" calcMode="discrete"/></circle><circle class="pt bad" r="4.5" opacity="0"><animateMotion path="M740 285C770 285 770 429 800 429" dur="12.0s" begin="0s" repeatCount="indefinite" calcMode="linear" keyPoints="0;0;1;1" keyTimes="0.0000;0.5750;0.6880;1.0000"/><animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0.0000;0.5740;0.5750;0.6880;0.6890;1.0000" dur="12.0s" begin="0s" repeatCount="indefinite" calcMode="discrete"/></circle><circle class="pt card bad" r="4.5" opacity="0"><animateMotion path="M100 169C112 169 112 169 124 169L280 169C367 169 367 178 454 178L584 178C607 178 607 205 630 205L740 285C770 285 770 429 800 429" dur="12.0s" begin="0s" repeatCount="indefinite" calcMode="linear" keyPoints="0;0;1;1" keyTimes="0.0000;0.3667;0.9490;1.0000"/><animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0.0000;0.3657;0.3667;0.9490;0.9500;1.0000" dur="12.0s" begin="0s" repeatCount="indefinite" calcMode="discrete"/></circle></g>
+<rect class="flash" x="800" y="30" width="120" height="76" rx="10" opacity="0"><animate attributeName="opacity" values="0;0;1;0;0" keyTimes="0.0000;0.5046;0.5146;0.5646;1.0000" dur="12.0s" repeatCount="indefinite"/></rect>
+<rect class="flash" x="1170" y="220" width="130" height="80" rx="10" opacity="0"><animate attributeName="opacity" values="0;0;1;0;0" keyTimes="0.0000;0.8047;0.8147;0.8647;1.0000" dur="12.0s" repeatCount="indefinite"/></rect>
+<circle class="pt card" cx="21" cy="641" r="5"/>
+<text x="32" y="645" class="lg">giao dịch thẻ</text>
+<rect class="pt auth" x="139.8" y="636" width="9" height="9"/>
+<text x="155.8" y="645" class="lg">dòng log cấp phép</text>
+<circle class="pt cdc" cx="295.0" cy="641" r="5"/>
+<text x="306.0" y="645" class="lg">CDC từ Postgres</text>
+<circle class="pt bat" cx="432.0" cy="641" r="5"/>
+<text x="443.0" y="645" class="lg">API và file</text>
+<circle class="pt rec" cx="542.6" cy="641" r="5"/>
+<text x="553.6" y="645" class="lg">Spark batch (daily_pipeline)</text>
+<circle class="pt card fraud" cx="765.4" cy="641" r="5"/>
+<text x="776.4" y="645" class="lg">có nhãn gian lận</text>
+<circle class="pt alert" cx="909.0" cy="641" r="5"/>
+<text x="920.0" y="645" class="lg">alert</text>
+<circle class="pt bad" cx="980.0" cy="641" r="5"/>
+<text x="991.0" y="645" class="lg">bản ghi lỗi</text>
+</svg>

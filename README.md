@@ -38,21 +38,13 @@ Yêu cầu chung: pipeline phải **chịu được dữ liệu bẩn** (trùng,
 
 ## Kiến trúc
 
-```
- data/raw/ (Kaggle) ──► services đọc file, phát lại theo thời gian, bỏ nhãn
-                           │
- core-banking ──► Postgres ──Debezium────┐
- card-gateway ──event────────────────────┼──► Kafka ──► Spark Structured Streaming ──► BRONZE
- card-gateway ──auth log──Fluent Bit─────┘                    │
-                                                              └──► Fraud / AML rules ──► fraud_alerts, aml_alerts
+<p align="center">
+  <img src="docs/flow.svg" alt="Sơ đồ động luồng dữ liệu MiniBank: service → Kafka / Airflow → Bronze → Silver → Gold → dashboard" width="100%">
+</p>
 
- fx-rate-api (Frankfurter) / credit-bureau-api ──Airflow pull──┐
- settlement CSV (MinIO landing/) ──Airflow─────────────────────┴──────────────────► BRONZE
+▶ **[Mở bản tương tác](https://nam1305.github.io/minibank-data-platform/flow-sim.html)**: chỉnh tốc độ, bật chaos mode, bắn chuỗi giao dịch gian lận, theo dõi đường đi của một bản ghi. Nguồn ở [docs/flow-sim.html](docs/flow-sim.html), có thể mở thẳng bằng trình duyệt.
 
- BRONZE ──Spark batch (Airflow)──► SILVER (clean, dedup, SCD2) ──► GOLD (marts)
-                                                                    │
-                                                Postgres serving ──► Superset dashboard
-```
+Giao dịch thẻ và log cấp phép chạy streaming thẳng lên Silver. Dữ liệu CDC, API và file nằm chờ ở Bronze, rồi DAG `daily_pipeline` của Airflow chạy Spark batch đẩy cả loạt lên Silver, Gold và sang dashboard. Luồng gian lận đi tắt từ Kafka qua job rule tới Postgres serving.
 
 ### Service mô phỏng
 
