@@ -8,6 +8,21 @@ Data platform cho một ngân hàng giả lập. Các worker service liên tục
 
 ---
 
+## Bài toán
+
+Dữ liệu của MiniBank nằm rải rác ở 6 hệ thống khác nhau. Platform này gộp chúng lại để trả lời câu hỏi của từng đội nghiệp vụ:
+
+| Người dùng | Câu hỏi | Sản phẩm dữ liệu |
+|---|---|---|
+| Đội chống gian lận | Có giao dịch gian lận nào đang xảy ra không? (phát hiện trong dưới 1 phút) | `fraud_alerts` |
+| Đội đối soát | Giao dịch thẻ có khớp với file settlement không? Lệch ở đâu? | `reconciliation_report` |
+| Đội phân tích khách hàng | Bức tranh đầy đủ về một khách hàng: tài khoản, số dư, điểm tín dụng, hành vi trên app | `customer_360`, star schema |
+| Mọi đội dùng dữ liệu | Dữ liệu có đáng tin không? | `dq_metrics`, `quarantine` |
+
+Yêu cầu chung: pipeline phải **chịu được dữ liệu bẩn** (trùng, trễ, sai thứ tự, đổi schema, nguồn lỗi), không chết, không mất và không trùng dữ liệu.
+
+---
+
 ## Kiến trúc
 
 ```

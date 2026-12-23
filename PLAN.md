@@ -5,9 +5,28 @@
 
 ---
 
-## 1. Mục tiêu
+## 1. Bài toán và mục tiêu
 
 Xây dựng một **data platform cho một ngân hàng giả lập (MiniBank)**. Các worker service liên tục sinh dữ liệu từ nhiều loại nguồn khác nhau (database, event, log, API, file). Nhóm sẽ thiết kế và vận hành pipeline để **ingest → làm sạch → mô hình hoá → phục vụ phân tích** số dữ liệu đó.
+
+### 1.1 Bài toán nghiệp vụ
+
+Dữ liệu của MiniBank nằm rải rác ở 6 hệ thống, mỗi hệ thống có định dạng, tốc độ và mức độ "bẩn" riêng. Chưa có nơi nào gộp chúng lại, nên các đội nghiệp vụ không trả lời được câu hỏi của mình:
+
+| Người dùng | Câu hỏi cần trả lời | Yêu cầu | Sản phẩm dữ liệu |
+|---|---|---|---|
+| Đội chống gian lận | Có giao dịch gian lận nào đang xảy ra không? | Phát hiện trong **dưới 1 phút** | `fraud_alerts` |
+| Đội đối soát | Giao dịch thẻ trong hệ thống có khớp với file settlement của tổ chức thẻ không? Lệch ở đâu? | Có báo cáo mỗi ngày, chỉ đúng giao dịch lệch | `reconciliation_report` |
+| Đội phân tích khách hàng | Khi gộp mọi nguồn lại thì một khách hàng trông như thế nào: tài khoản, tổng số dư (quy đổi VND), điểm tín dụng, hành vi trên app? Thông tin khách thay đổi ra sao theo thời gian? | Dữ liệu cập nhật hằng ngày, giữ lịch sử | `customer_360`, star schema, `daily_balance_snapshot` |
+| Mọi đội dùng dữ liệu | Dữ liệu có đáng tin không? | Đo được số bản ghi trùng, trễ, lỗi theo từng nguồn | `dq_metrics`, `quarantine` |
+
+**Yêu cầu chung cho platform:** pipeline phải **chịu được dữ liệu bẩn**, tức là không chết, không mất và không trùng dữ liệu khi gặp event trùng, event đến trễ, sai thứ tự, đổi schema, API lỗi hoặc file gửi lại. Chaos mode (mục 3.1) và kịch bản demo (mục 7) dùng để kiểm chứng yêu cầu này.
+
+**Thứ tự ưu tiên khi phải cắt phạm vi:** dữ liệu đáng tin (ingest đúng, không mất, không trùng) → đối soát và Customer 360 → phát hiện gian lận real-time → dashboard.
+
+### 1.2 Mục tiêu học tập
+
+Bài toán nghiệp vụ là giả lập. Mục tiêu thật của dự án là học Data Engineering từ đầu đến cuối.
 
 **Sau dự án, mỗi thành viên cần làm được:**
 - Ingest dữ liệu theo 5 pattern: CDC, streaming event, log shipping, API pull, file batch
