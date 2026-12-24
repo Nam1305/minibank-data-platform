@@ -1,0 +1,6 @@
+boto3==1.40.50
+fastapi==0.119.0
+filelock==3.20.3
+kafka-python==2.2.15
+psycopg[binary]==3.2.12
+uvicorn==0.37.0

@@ -1,6 +1,9 @@
 # Dữ liệu Kaggle và nhãn: không commit
 data/
 ground_truth/
+/archive.zip
+/*.crdownload
+/dist/
 
 # Bí mật
 .env
