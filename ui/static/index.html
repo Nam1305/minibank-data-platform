@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#102821">
+  <title>MiniBank · Data Platform</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <aside class="sidebar">
+    <a class="brand" href="#overview" aria-label="MiniBank tổng quan">
+      <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+      <span><strong>MiniBank</strong><small>DATA PLATFORM</small></span>
+    </a>
+    <nav aria-label="Điều hướng">
+      <a class="active" href="#overview"><span aria-hidden="true">▦</span>Tổng quan</a>
+      <a href="#flows"><span aria-hidden="true">⇄</span>Luồng dữ liệu</a>
+      <a href="#services"><span aria-hidden="true">◉</span>Dịch vụ</a>
+      <a href="#images"><span aria-hidden="true">◇</span>Docker images</a>
+    </nav>
+    <div class="environment"><span class="env-dot"></span><div><strong>Môi trường dev</strong><small id="network">Đang kết nối</small></div></div>
+  </aside>
+  <main id="overview">
+    <div class="topbar">
+      <div class="breadcrumb"><span>MiniBank</span><span aria-hidden="true">/</span><strong>Nguồn dữ liệu</strong></div>
+      <button class="button secondary" id="refresh" type="button"><span aria-hidden="true">↻</span> Làm mới</button>
+    </div>
+    <header class="intro">
+      <div><h1>Bảng điều khiển nguồn</h1><p>Theo dõi dữ liệu mẫu, replay và đầu ra của từng dịch vụ.</p></div>
+      <div class="segmented" aria-label="Chế độ hiển thị">
+        <button id="live-mode" type="button" aria-pressed="true"><i class="live-dot"></i> Trực tiếp</button>
+        <button id="demo-mode" type="button" aria-pressed="false">Mô phỏng</button>
+      </div>
+    </header>
+
+    <section class="metrics" aria-label="Số liệu tổng quan">
+      <article class="metric"><div class="metric-label"><span class="icon tone-green" aria-hidden="true">▤</span> Giao dịch thẻ</div><strong id="cards-total">—</strong><small>IBM Credit Card</small></article>
+      <article class="metric"><div class="metric-label"><span class="icon tone-blue" aria-hidden="true">⇄</span> Chuyển tiền AML</div><strong id="aml-total">—</strong><small>IBM HI-Small</small></article>
+      <article class="metric"><div class="metric-label"><span class="icon tone-sand" aria-hidden="true">◎</span> Hồ sơ khách</div><strong id="customers-total">—</strong><small>Khách trong mẫu thẻ</small></article>
+      <article class="metric"><div class="metric-label"><span class="icon tone-violet" aria-hidden="true">◉</span> Kết nối đang mở</div><strong id="online-total">—</strong><small id="last-check">Chưa cập nhật</small></article>
+    </section>
+
+    <section id="flows" class="flow-panel panel">
+      <div class="section-header">
+        <div><h2>Luồng dữ liệu</h2><p>Chọn một luồng để xem từng bước và lệnh chạy.</p></div>
+        <button class="button primary" id="play" type="button" hidden><span aria-hidden="true">▶</span> Chạy mô phỏng</button>
+      </div>
+      <div class="routes" id="routes" aria-label="Chọn luồng">
+        <button type="button" data-route="card" aria-pressed="true">Giao dịch thẻ</button>
+        <button type="button" data-route="auth" aria-pressed="false">Auth log</button>
+        <button type="button" data-route="bank" aria-pressed="false">Core banking</button>
+        <button type="button" data-route="fx" aria-pressed="false">Tỷ giá FX</button>
+        <button type="button" data-route="credit" aria-pressed="false">Điểm FICO</button>
+        <button type="button" data-route="file" aria-pressed="false">Settlement</button>
+      </div>
+      <div class="flow-canvas">
+        <div id="steps" class="steps" aria-label="Các bước của luồng"></div>
+      </div>
+      <div class="flow-detail">
+        <div class="step-info">
+          <span class="pill" id="step-status">—</span>
+          <h3 id="step-name">—</h3>
+          <p id="step-description" aria-live="polite"></p>
+          <p id="step-metrics" class="step-metrics"></p>
+        </div>
+        <div class="command" id="command-box">
+          <div><span>Lệnh chạy</span><button class="copy" id="copy-step" type="button">Sao chép</button></div>
+          <pre id="step-command"></pre>
+        </div>
+      </div>
+    </section>
+
+    <section id="services" class="panel service-panel">
+      <div class="section-header"><div><h2>Dịch vụ</h2><p>Trạng thái kết nối, tách riêng với kết quả replay.</p></div><span class="panel-tag" id="service-mode">Kiểm tra trực tiếp</span></div>
+      <div class="table-wrap">
+        <table><thead><tr><th>Dịch vụ</th><th>Trong Docker</th><th>Cổng host mặc định</th><th>Trạng thái</th></tr></thead><tbody id="service-rows"></tbody></table>
+      </div>
+    </section>
+
+    <section id="images" class="panel images-panel">
+      <div class="section-header"><div><h2>Docker images</h2><p>Compose build image của dự án và pull image hạ tầng theo nhóm dịch vụ được bật.</p></div></div>
+      <div class="image-grid">
+        <article><strong>MiniBank UI</strong><code>minibank-ui:dev</code><button class="copy" type="button" data-copy="docker compose build ui">Sao chép lệnh build</button></article>
+        <article><strong>Data &amp; replay</strong><code>minibank-sources:dev</code><button class="copy" type="button" data-copy="docker compose build prepare-data">Sao chép lệnh build</button></article>
+        <article><strong>Spark + Delta</strong><code>minibank-spark:dev</code><small id="spark-check">Chưa thấy Delta smoke test</small><button class="copy" type="button" data-copy="docker compose build spark">Sao chép lệnh build</button></article>
+      </div>
+    </section>
+    <footer><span>MINIBANK DATA PLATFORM</span><span>Local developer dashboard</span></footer>
+    <div id="notice" class="notice" role="status" hidden></div>
+  </main>
+</body>
+</html>

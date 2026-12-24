@@ -4,7 +4,7 @@ Data platform cho một ngân hàng giả lập. Các service mô phỏng hệ t
 
 Đây là dự án học Data Engineering, làm trong 1 tuần bởi 2 người. Core stack: **Spark + Kafka + Delta Lake**.
 
-> 🚧 **Trạng thái:** đang ở giai đoạn lên kế hoạch. Chi tiết phạm vi, phân công và lịch từng ngày xem trong [PLAN.md](PLAN.md).
+> **Trạng thái:** dữ liệu mẫu và các nguồn giả lập đã có hướng dẫn chạy. Xem [các nguồn dev](docs/sources/README.md) và phần ingest, lakehouse trong [PLAN.md](PLAN.md).
 
 ---
 
@@ -57,7 +57,7 @@ Giao dịch thẻ và log cấp phép chạy streaming thẳng lên Silver. Dữ
 | `credit-bureau-api` | Điểm tín dụng FICO (có phân trang và rate limit) | API pull bằng Airflow |
 | `settlement-file` | File đối soát CSV cuối ngày | File batch bằng Airflow sensor |
 
-Mỗi service có **chaos mode** (`CHAOS_LEVEL=0|1|2`) để làm hỏng cách giao dữ liệu: trùng lặp, đến trễ, sai thứ tự, mất event, đổi schema, API lỗi, file gửi lại. Chaos không tạo giao dịch mới, và mọi thao tác chaos được ghi lại để kiểm tra pipeline.
+Bản dev có lỗi giả lập cho card gateway, hai API và file settlement. Xem chế độ của từng nguồn trong [hướng dẫn replay](docs/sources/README.md). Các kịch bản chaos còn lại nằm trong [kế hoạch ngày 5](PLAN.md).
 
 ### Tech stack
 
@@ -101,20 +101,47 @@ Mỗi rule được chấm precision / recall bằng nhãn gốc của bộ dữ
 
 ## Chạy dự án
 
-> Phần này sẽ được cập nhật khi đã có `docker-compose.yml` và script tải dữ liệu.
+Sau khi clone hoặc pull nhánh có `docker-compose.yml`, chạy từ thư mục gốc với Docker Engine và Compose v2. Trên Windows, Docker Desktop yêu cầu 8 GB RAM. Máy Windows 4 GB có thể chạy cùng lệnh trong GitHub Codespaces. [Yêu cầu Docker Desktop](https://docs.docker.com/desktop/setup/install/windows-install/) · [GitHub Codespaces](https://docs.github.com/en/codespaces/about-codespaces/what-are-codespaces)
 
-Yêu cầu dự kiến:
-- Docker và Docker Compose
-- Khoảng **16GB RAM** cho toàn bộ stack (máy yếu hơn có thể dùng Redpanda thay Kafka và tắt Superset)
-- Tài khoản Kaggle và [API token](https://www.kaggle.com/docs/api) để tải dữ liệu
+Muốn xem các luồng và trạng thái nguồn trước, chạy `docker compose up -d --build ui` rồi mở `http://localhost:8090`. UI chạy độc lập và có chế độ mô phỏng để xem các bước khi stack chưa bật. [Hướng dẫn UI và Docker images](docs/ui.md)
 
 ```bash
-git clone https://github.com/Nam1305/minibank-data-platform.git
-cd minibank-data-platform
-./scripts/download_data.sh     # tải dữ liệu Kaggle vào data/raw/
-cp .env.example .env
-docker compose up -d
+docker compose run --rm --build spark
 ```
+
+Lệnh này tự build image, chạy Spark trên một luồng và ghi rồi đọc lại ba dòng từ bảng Delta trong volume local. Kết quả thành công có dòng `Delta smoke passed`. Container thoát khi job xong. Lần đầu cần Internet để tải image và thư viện. Bước này dùng dữ liệu mẫu có sẵn trong job.
+
+Với 8 GB RAM, chạy Spark và bật thêm thành phần đang dùng. Các mức RAM trong bảng là giới hạn cho từng container, chưa gồm Docker và hệ điều hành.
+
+| Cần dùng | Lệnh | RAM tối đa và cách kết nối |
+| --- | --- | --- |
+| Spark + Delta local | `docker compose run --rm --build spark` | 1.25 GiB khi chạy job |
+| Postgres với logical WAL | `docker compose up -d --wait postgres` | 256 MiB. `localhost:5432`, database và user `minibank` |
+| Kafka một node, KRaft | `docker compose up -d --wait kafka` | 768 MiB. `localhost:9092` từ host hoặc `kafka:19092` từ container |
+| Spark + Delta trên S3 | `docker compose --profile storage run --rm --build spark-s3` | 1.25 GiB cho Spark và 512 MiB cho SeaweedFS. Job tự bật kho S3 và kiểm tra bảng Delta qua `s3a://minibank/smoke/delta` |
+| Airflow và DAG `hello_minibank` | `docker compose up -d --wait airflow` | 1.25 GiB. Mở `http://localhost:8080` rồi trigger DAG từ giao diện |
+
+Airflow chạy standalone với SQLite và SequentialExecutor để thử DAG. Lấy thông tin đăng nhập từ `docker compose logs airflow`. SeaweedFS là kho tương thích S3 dùng cho dev. Truy cập từ host qua `http://localhost:8333` với access key `minibank`. Nếu cần đổi cổng hay mật khẩu dev, chép `.env.example` thành `.env`.
+
+`docker compose --profile "*" down` dừng cả các profile và giữ dữ liệu trong volume. Khi dev trên Codespaces, chạy cùng các lệnh trong terminal. Nếu cần Airflow UI, forward cổng 8080 ở chế độ **Private**. Chọn máy 2 core / 8 GB cho từng luồng và dừng Codespace khi làm xong để tiết kiệm quota. [Cách GitHub tính quota](https://docs.github.com/en/codespaces/troubleshooting/troubleshooting-included-usage)
+
+### Chuẩn bị dữ liệu và bật nguồn giả lập
+
+Tải các file IBM theo [hướng dẫn dữ liệu](docs/data.md) rồi chạy:
+
+```bash
+docker compose run --rm --build prepare-data
+```
+
+Job sinh `data/prepared/` và tách nhãn vào `ground_truth/`. Xem cách đổi khoảng ngày, giới hạn mẫu và kiểm tra đầu ra trong [hướng dẫn dữ liệu](docs/data.md).
+
+- [Core banking và Postgres](docs/sources/core-banking.md)
+- [Card gateway, auth log và Fluent Bit](docs/sources/card-gateway.md)
+- [FX rate API](docs/sources/fx-rate-api.md)
+- [Credit bureau API](docs/sources/credit-bureau-api.md)
+- [File settlement](docs/sources/settlement-file.md)
+
+[Hướng dẫn replay](docs/sources/README.md) giải thích cách phát tiếp, phát lại và chạy từng nhóm với Compose. Xem [contract nguồn](contracts/sources-v1.md) và [sơ đồ cổng Docker](docs/docker-network.md) khi nối các job DE vào nguồn.
 
 ---
 
