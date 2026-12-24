@@ -1,0 +1,333 @@
+name: minibank
+
+x-spark: &spark
+  mem_limit: 1280m
+  cpus: 1.0
+  environment:
+    SPARK_LOCAL_IP: 127.0.0.1
+  volumes:
+    - ./spark:/workspace/spark:ro
+    - ./data:/workspace/data:ro
+    - delta-data:/var/lib/minibank/lake
+  command:
+    - /opt/spark/bin/spark-submit
+    - /workspace/spark/smoke_delta.py
+
+x-source: &source
+  image: minibank-sources:dev
+  build: ./services
+  mem_limit: 256m
+
+x-source-api-health: &source-api-health
+  test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/health', timeout=2).close()"]
+  interval: 5s
+  timeout: 3s
+  retries: 12
+
+services:
+  ui:
+    image: minibank-ui:dev
+    build: ./ui
+    profiles: [ui]
+    mem_limit: 96m
+    environment:
+      UI_NETWORK: compose
+      UI_PREPARED_DIR: /prepared
+      UI_STATUS_DIR: /status
+      UI_DELTA_DIR: /lake
+    ports:
+      - "127.0.0.1:${MINIBANK_UI_PORT:-8090}:8090"
+    volumes:
+      - ./data/prepared:/prepared:ro
+      - source-status:/status:ro
+      - delta-data:/lake:ro
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8090/health', timeout=2).close()"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  spark:
+    <<: *spark
+    image: minibank-spark:dev
+    build:
+      context: ./infra/spark
+      target: spark-local
+
+  postgres:
+    image: postgres:16.14-alpine
+    profiles: [db, source-db]
+    mem_limit: 256m
+    environment:
+      POSTGRES_USER: minibank
+      POSTGRES_PASSWORD: ${MINIBANK_POSTGRES_PASSWORD:-minibank-dev}
+      POSTGRES_DB: minibank
+    command: ["postgres", "-c", "wal_level=logical", "-c", "shared_buffers=32MB"]
+    ports:
+      - "127.0.0.1:${MINIBANK_POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "minibank", "-d", "minibank"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  kafka:
+    image: apache/kafka:3.9.2
+    profiles: [stream, source-card]
+    mem_limit: 768m
+    environment:
+      KAFKA_HEAP_OPTS: "-Xms256m -Xmx384m"
+      KAFKA_NODE_ID: "1"
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:29093
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_INTER_BROKER_LISTENER_NAME: INTERNAL
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,INTERNAL:PLAINTEXT,EXTERNAL:PLAINTEXT
+      KAFKA_LISTENERS: CONTROLLER://:29093,INTERNAL://:19092,EXTERNAL://:9092
+      KAFKA_ADVERTISED_LISTENERS: INTERNAL://kafka:19092,EXTERNAL://localhost:${MINIBANK_KAFKA_PORT:-9092}
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: "1"
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: "1"
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: "1"
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: "0"
+      KAFKA_LOG_DIRS: /var/lib/kafka/data
+    ports:
+      - "127.0.0.1:${MINIBANK_KAFKA_PORT:-9092}:9092"
+    volumes:
+      - kafka-data:/var/lib/kafka/data
+    healthcheck:
+      test:
+        - CMD
+        - env
+        - KAFKA_HEAP_OPTS=-Xms32m -Xmx96m
+        - /opt/kafka/bin/kafka-broker-api-versions.sh
+        - --bootstrap-server
+        - kafka:19092
+      interval: 15s
+      timeout: 30s
+      retries: 8
+      start_period: 40s
+
+  seaweedfs:
+    image: chrislusf/seaweedfs:4.53
+    profiles: [storage, source-file]
+    mem_limit: 512m
+    environment:
+      AWS_ACCESS_KEY_ID: minibank
+      AWS_SECRET_ACCESS_KEY: ${MINIBANK_S3_SECRET_KEY:-minibank-dev-secret}
+      S3_BUCKET: minibank
+    ports:
+      - "127.0.0.1:${MINIBANK_S3_PORT:-8333}:8333"
+    volumes:
+      - object-data:/data
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://127.0.0.1:8333/healthz"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  spark-s3:
+    <<: *spark
+    image: minibank-spark-s3:dev
+    profiles: [storage]
+    build:
+      context: ./infra/spark
+      target: spark-s3
+    environment:
+      SPARK_LOCAL_IP: 127.0.0.1
+      AWS_ACCESS_KEY_ID: minibank
+      AWS_SECRET_ACCESS_KEY: ${MINIBANK_S3_SECRET_KEY:-minibank-dev-secret}
+      MINIBANK_SMOKE_PATH: s3a://minibank/smoke/delta
+    depends_on:
+      seaweedfs:
+        condition: service_healthy
+
+  airflow:
+    image: apache/airflow:slim-2.11.0-python3.11
+    profiles: [orchestration]
+    mem_limit: 1280m
+    command: standalone
+    environment:
+      AIRFLOW__CORE__EXECUTOR: SequentialExecutor
+      AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+      AIRFLOW__WEBSERVER__WORKERS: "1"
+    ports:
+      - "127.0.0.1:${MINIBANK_AIRFLOW_PORT:-8080}:8080"
+    volumes:
+      - airflow-data:/opt/airflow
+      - ./airflow/dags:/opt/airflow/dags:ro
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - 'import json, sys, urllib.request; status = json.load(urllib.request.urlopen("http://localhost:8080/health", timeout=3)); sys.exit(status["scheduler"]["status"] != "healthy")'
+      interval: 10s
+      timeout: 5s
+      retries: 15
+      start_period: 30s
+
+  prepare-data:
+    <<: *source
+    profiles: [data]
+    volumes:
+      - ./data/raw:/app/data/raw:ro
+      - ./data/prepared:/app/data/prepared
+      - ./ground_truth:/app/ground_truth
+      - source-status:/status
+    environment:
+      MINIBANK_STATUS_DIR: /status
+      MINIBANK_SAMPLE_USERS: ${MINIBANK_SAMPLE_USERS:-8}
+      MINIBANK_CARD_ROWS_PER_USER: ${MINIBANK_CARD_ROWS_PER_USER:-500}
+      MINIBANK_CARD_SCAN_ROWS: ${MINIBANK_CARD_SCAN_ROWS:-250000}
+      MINIBANK_CARD_FROM: ${MINIBANK_CARD_FROM:-}
+      MINIBANK_CARD_TO: ${MINIBANK_CARD_TO:-}
+      MINIBANK_AML_ROWS: ${MINIBANK_AML_ROWS:-2000}
+      MINIBANK_AML_FROM: ${MINIBANK_AML_FROM:-}
+      MINIBANK_AML_TO: ${MINIBANK_AML_TO:-}
+      MINIBANK_REQUIRE_IBM_AML: ${MINIBANK_REQUIRE_IBM_AML:-0}
+
+  core-banking:
+    <<: *source
+    profiles: [source-db]
+    command: ["python", "-m", "services.publish", "core-banking"]
+    environment:
+      PGHOST: postgres
+      PGPORT: "5432"
+      PGDATABASE: minibank
+      PGUSER: minibank
+      PGPASSWORD: ${MINIBANK_POSTGRES_PASSWORD:-minibank-dev}
+      MINIBANK_STATE_DIR: /state
+      MINIBANK_STATUS_DIR: /status
+      REPLAY_SPEED: ${REPLAY_SPEED:-0}
+      REPLAY_START: ${REPLAY_START:-}
+      REPLAY_END: ${REPLAY_END:-}
+      REPLAY_RUN_ID: ${REPLAY_RUN_ID:-default}
+    volumes:
+      - ./data/prepared:/app/data/prepared:ro
+      - replay-state:/state
+      - source-status:/status
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  card-gateway:
+    <<: *source
+    profiles: [source-card]
+    command: ["python", "-m", "services.publish", "card-gateway"]
+    environment:
+      KAFKA_BOOTSTRAP_SERVERS: kafka:19092
+      MINIBANK_AUTH_LOG_PATH: /logs/auth.jsonl
+      MINIBANK_CHAOS_LOG_PATH: /truth/chaos_log.jsonl
+      MINIBANK_STATE_DIR: /state
+      MINIBANK_STATUS_DIR: /status
+      REPLAY_SPEED: ${REPLAY_SPEED:-0}
+      REPLAY_START: ${REPLAY_START:-}
+      REPLAY_END: ${REPLAY_END:-}
+      REPLAY_RUN_ID: ${REPLAY_RUN_ID:-default}
+      CHAOS_LEVEL: ${CHAOS_LEVEL:-0}
+    volumes:
+      - ./data/prepared:/app/data/prepared:ro
+      - ./ground_truth:/truth
+      - auth-logs:/logs
+      - replay-state:/state
+      - source-status:/status
+    depends_on:
+      kafka-topics-init:
+        condition: service_completed_successfully
+
+  kafka-topics-init:
+    image: apache/kafka:3.9.2
+    profiles: [source-card]
+    mem_limit: 192m
+    environment:
+      KAFKA_HEAP_OPTS: "-Xms32m -Xmx96m"
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - |
+        /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:19092 \
+          --create --if-not-exists --replication-factor 1 --partitions 1 --topic card.transactions
+        exec /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:19092 \
+          --create --if-not-exists --replication-factor 1 --partitions 1 --topic card.auth_logs
+    depends_on:
+      kafka:
+        condition: service_healthy
+
+  auth-log-shipper:
+    image: fluent/fluent-bit:4.0.10
+    profiles: [source-card]
+    mem_limit: 96m
+    command: ["-c", "/fluent-bit/etc/minibank.conf"]
+    volumes:
+      - ./ingestion/fluent-bit/fluent-bit.conf:/fluent-bit/etc/minibank.conf:ro
+      - ./ingestion/fluent-bit/parsers.conf:/fluent-bit/etc/minibank-parsers.conf:ro
+      - auth-logs:/logs:ro
+      - auth-log-state:/state
+    depends_on:
+      kafka-topics-init:
+        condition: service_completed_successfully
+
+  fx-rate-api:
+    <<: *source
+    profiles: [source-api]
+    command: ["uvicorn", "services.mock_apis:fx_api", "--host", "0.0.0.0", "--port", "8000"]
+    environment:
+      MINIBANK_STATE_DIR: /state
+      CHAOS_LEVEL: ${CHAOS_LEVEL:-0}
+      MINIBANK_CHAOS_LOG_PATH: /truth/chaos_log.jsonl
+    volumes:
+      - fx-cache:/state
+      - ./ground_truth:/truth
+    ports:
+      - "127.0.0.1:${MINIBANK_FX_PORT:-8001}:8000"
+    healthcheck: *source-api-health
+
+  credit-bureau-api:
+    <<: *source
+    profiles: [source-api]
+    command: ["uvicorn", "services.mock_apis:credit_api", "--host", "0.0.0.0", "--port", "8000"]
+    environment:
+      MINIBANK_CREDIT_RPM: ${MINIBANK_CREDIT_RPM:-60}
+      CHAOS_LEVEL: ${CHAOS_LEVEL:-0}
+      MINIBANK_CHAOS_LOG_PATH: /truth/chaos_log.jsonl
+    volumes:
+      - ./data/prepared:/app/data/prepared:ro
+      - ./ground_truth:/truth
+    ports:
+      - "127.0.0.1:${MINIBANK_CREDIT_PORT:-8002}:8000"
+    healthcheck: *source-api-health
+
+  settlement-file:
+    <<: *source
+    profiles: [source-file]
+    command: ["python", "-m", "services.publish", "settlement-file"]
+    environment:
+      MINIBANK_S3_ENDPOINT: http://seaweedfs:8333
+      MINIBANK_S3_BUCKET: minibank
+      AWS_ACCESS_KEY_ID: minibank
+      AWS_SECRET_ACCESS_KEY: ${MINIBANK_S3_SECRET_KEY:-minibank-dev-secret}
+      SETTLEMENT_DATE: ${SETTLEMENT_DATE:-}
+      SETTLEMENT_SKIP_DATE: ${SETTLEMENT_SKIP_DATE:-}
+      SETTLEMENT_RESEND: ${SETTLEMENT_RESEND:-0}
+      MINIBANK_CHAOS_LOG_PATH: /truth/chaos_log.jsonl
+      MINIBANK_STATUS_DIR: /status
+    volumes:
+      - ./data/prepared:/app/data/prepared:ro
+      - ./ground_truth:/truth
+      - source-status:/status
+    depends_on:
+      seaweedfs:
+        condition: service_healthy
+
+volumes:
+  delta-data:
+  postgres-data:
+  kafka-data:
+  object-data:
+  airflow-data:
+  replay-state:
+  source-status:
+  auth-logs:
+  auth-log-state:
+  fx-cache:
