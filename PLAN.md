@@ -91,7 +91,7 @@ Quy ước Git và PR: xem [git-branch-strategy.md](git-branch-strategy.md).
 - Hai bộ IBM là dữ liệu **tổng hợp** do bộ mô phỏng của IBM tạo ra. Chúng là benchmark công khai, được dùng nhiều trong nghiên cứu và có sẵn nhãn. Dữ liệu ngân hàng thật có nhãn gian lận gần như không được công bố.
 - Hai bộ **không có khoá chung** và thuộc hai giai đoạn thời gian khác nhau. Vì vậy mảng thẻ và mảng AML là hai miền độc lập. **Không tự ghép ID** giữa hai bên, vì làm vậy là bịa ra dữ liệu.
 - **Chỉ dùng tập con** để vừa RAM: mảng thẻ lấy khoảng 1 năm gần nhất trong dữ liệu, mảng AML dùng biến thể `HI-Small` (khoảng 5 triệu giao dịch, 10 ngày). Chốt con số cụ thể ở ngày 1.
-- Tên cột trong mục này lấy theo tài liệu và **chưa được kiểm tra trên file thật**. Ngày 1 phải tải dữ liệu, kiểm tra schema thật rồi mới viết `contracts/`.
+- Mẫu dev đã được kiểm tra với các file IBM thật. Xem đường dẫn, tham số chọn mẫu và khóa của từng miền trong [hướng dẫn dữ liệu](docs/data.md) và [contract nguồn](contracts/sources-v1.md).
 - Dữ liệu thô nặng vài GB và có giấy phép riêng (AML dùng CDLA-Sharing-1.0), nên **không commit vào repo**. Repo chỉ chứa script tải dữ liệu (`scripts/download_data.sh`, dùng Kaggle CLI). Thư mục `data/` và `kaggle.json` phải nằm trong `.gitignore`.
 
 ### 3.2 Service mô phỏng
@@ -118,7 +118,7 @@ Mọi service dùng chung một khung phát lại trong `services/common/`:
 
 ### 3.4 Chaos mode
 
-Mỗi service có biến môi trường `CHAOS_LEVEL=0|1|2`. Chaos **không tạo ra giao dịch mới**, mà chỉ làm hỏng *cách giao* các bản ghi thật, giống lỗi của hệ thống thật. Mọi thao tác chaos được ghi vào `ground_truth/chaos_log.jsonl` để kiểm tra pipeline xử lý đúng hay không.
+Bản dev dùng `CHAOS_LEVEL=0|1|2` ở card gateway và hai API; settlement có tùy chọn gửi lại hoặc bỏ upload một ngày. Các hành động được ghi vào `ground_truth/chaos_log.jsonl`. Xem [tài liệu replay](docs/sources/README.md) để chạy các kịch bản đã có. Bảng dưới mô tả phạm vi chaos của demo cuối dự án.
 
 | Lỗi | Áp dụng cho | Pipeline phải xử lý thế nào |
 |---|---|---|
@@ -171,7 +171,7 @@ Mỗi service có biến môi trường `CHAOS_LEVEL=0|1|2`. Chaos **không tạ
 | Dashboard | Superset | |
 | Tải dữ liệu | Kaggle CLI | Mỗi người tự đặt API token của mình, không commit |
 
-> ⚠️ Cả stack cần khoảng **16GB RAM**. Giới hạn `mem_limit` cho từng container trong docker-compose.
+> Khoảng **16 GB RAM** là dự kiến cho cả stack demo. Môi trường dev mặc định chạy Spark + Delta local dưới dạng job, với các profile cho Postgres, Kafka, S3 (SeaweedFS) và Airflow. Xem lệnh theo phần đang làm trong [README.md](README.md#chạy-dự-án).
 
 ---
 
