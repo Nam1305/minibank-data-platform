@@ -57,3 +57,12 @@ CREATE OR REPLACE TRIGGER cards_updated_at BEFORE UPDATE ON cards
 
 CREATE OR REPLACE TRIGGER bank_accounts_updated_at BEFORE UPDATE ON bank_accounts
     FOR EACH ROW EXECUTE FUNCTION touch_source_updated_at();
+
+-- Replay bookkeeping, not a source table. It stops a rerun from reopening closed cards.
+CREATE SCHEMA IF NOT EXISTS minibank_replay;
+
+CREATE TABLE IF NOT EXISTS minibank_replay.closed_cards (
+    customer_id integer NOT NULL,
+    card_index integer NOT NULL,
+    PRIMARY KEY (customer_id, card_index)
+);

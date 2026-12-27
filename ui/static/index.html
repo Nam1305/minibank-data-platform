@@ -7,6 +7,7 @@
   <title>MiniBank · Data Platform</title>
   <link rel="stylesheet" href="/styles.css">
   <script src="/app.js" defer></script>
+  <script src="/feed.js" defer></script>
 </head>
 <body>
   <aside class="sidebar">
@@ -17,6 +18,7 @@
     <nav aria-label="Điều hướng">
       <a class="active" href="#overview"><span aria-hidden="true">▦</span>Tổng quan</a>
       <a href="#flows"><span aria-hidden="true">⇄</span>Luồng dữ liệu</a>
+      <a href="#live"><span aria-hidden="true">≋</span>Dữ liệu trực tiếp</a>
       <a href="#services"><span aria-hidden="true">◉</span>Dịch vụ</a>
       <a href="#images"><span aria-hidden="true">◇</span>Docker images</a>
     </nav>
@@ -85,6 +87,26 @@
         <article><strong>MiniBank UI</strong><code>minibank-ui:dev</code><button class="copy" type="button" data-copy="docker compose build ui">Sao chép lệnh build</button></article>
         <article><strong>Data &amp; replay</strong><code>minibank-sources:dev</code><button class="copy" type="button" data-copy="docker compose build prepare-data">Sao chép lệnh build</button></article>
         <article><strong>Spark + Delta</strong><code>minibank-spark:dev</code><small id="spark-check">Chưa thấy Delta smoke test</small><button class="copy" type="button" data-copy="docker compose build spark">Sao chép lệnh build</button></article>
+      </div>
+    </section>
+    <section id="live" class="live-view" hidden>
+      <header class="intro">
+        <div><h1>Dữ liệu trực tiếp</h1><p>Bản ghi mới nhất mỗi nguồn vừa phát ra, giữ 50 bản ghi cho mỗi luồng.</p></div>
+        <button class="button primary" id="feed-pause" type="button" aria-pressed="false">Tạm dừng</button>
+      </header>
+      <div class="panel">
+        <div class="feed-controls">
+          <div class="routes" id="feed-streams" aria-label="Lọc theo luồng"></div>
+          <label class="feed-faults"><input type="checkbox" id="feed-faults"> Chỉ bản ghi có dấu hiệu</label>
+        </div>
+        <p class="feed-state" id="feed-state">Đang đọc dữ liệu</p>
+        <div class="feed-layout">
+          <div class="table-wrap feed-table" tabindex="0" aria-label="Danh sách bản ghi">
+            <table><thead><tr><th>Phát lúc</th><th>Luồng</th><th>Nội dung</th><th>Event time (UTC)</th><th>Dấu hiệu</th></tr></thead><tbody id="feed-rows"></tbody></table>
+            <div class="feed-empty" id="feed-empty" hidden></div>
+          </div>
+          <div class="command feed-detail"><div><span id="feed-detail-name">Chọn một bản ghi để xem JSON</span><button class="copy" id="feed-copy" type="button" hidden>Sao chép</button></div><pre id="feed-json"></pre></div>
+        </div>
       </div>
     </section>
     <footer><span>MINIBANK DATA PLATFORM</span><span>Local developer dashboard</span></footer>

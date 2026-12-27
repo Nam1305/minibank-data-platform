@@ -208,12 +208,12 @@ function notify(text) {
   noticeTimer = setTimeout(() => { q("#notice").hidden = true; }, 2600);
 }
 
-async function copy(text) {
+async function copy(text, done = "Đã sao chép lệnh.") {
   try {
     await navigator.clipboard.writeText(text);
-    notify("Đã sao chép lệnh.");
+    notify(done);
   } catch {
-    notify("Không sao chép tự động được. Anh có thể chọn lệnh để sao chép.");
+    notify("Không sao chép tự động được. Hãy chọn nội dung rồi sao chép.");
   }
 }
 
@@ -281,10 +281,6 @@ q("#demo-mode").addEventListener("click", () => setMode(true));
 q("#refresh").addEventListener("click", () => refresh(true));
 q("#copy-step").addEventListener("click", () => copy(q("#step-command").textContent));
 for (const button of document.querySelectorAll("[data-copy]")) button.addEventListener("click", () => copy(button.dataset.copy));
-for (const link of document.querySelectorAll("nav a")) link.addEventListener("click", () => {
-  for (const item of document.querySelectorAll("nav a")) item.classList.toggle("active", item === link);
-});
-
 setMode(false);
 refresh();
 setInterval(() => { if (!demo && !document.hidden) refresh(); }, 5000);

@@ -26,16 +26,18 @@ CHECKS = {}
 STATIC = {
     "/": ("index.html", "text/html; charset=utf-8"),
     "/app.js": ("app.js", "text/javascript; charset=utf-8"),
+    "/feed.js": ("feed.js", "text/javascript; charset=utf-8"),
     "/styles.css": ("styles.css", "text/css; charset=utf-8"),
 }
 JOBS = ("prepare-data", "core-banking", "card-gateway", "settlement-file")
+FEEDS = ("card-gateway", "core-banking", "settlement-file", "fx-rate-api", "credit-bureau-api")
 DATASETS = ("card_transactions", "transfers", "customers", "cards", "credit_scores")
 
 
-def read_object(path):
+def read_object(path, limit=64_000):
     try:
         with path.open("rb") as stream:
-            data = stream.read(64_000)
+            data = stream.read(limit)
         value = json.loads(data)
         return value if isinstance(value, dict) else {}
     except (OSError, ValueError):
@@ -109,6 +111,15 @@ def snapshot():
     }
 
 
+def live_feed():
+    """The latest records each source emitted. Labels never reach the sources, so none appear here."""
+    streams = {}
+    for name in FEEDS:
+        feed = read_object(STATUS / f"{name}.recent.json", limit=2_000_000)
+        streams.update(feed.get("streams", {}))
+    return {"updated": datetime.now(timezone.utc).isoformat(), "streams": streams}
+
+
 class Handler(BaseHTTPRequestHandler):
     def send_body(self, body, mime, status=200):
         self.send_response(status)
@@ -124,6 +135,8 @@ class Handler(BaseHTTPRequestHandler):
         path = urlsplit(self.path).path
         if path == "/api/status":
             self.send_body(json.dumps(snapshot(), ensure_ascii=False).encode("utf-8"), "application/json")
+        elif path == "/api/feed":
+            self.send_body(json.dumps(live_feed(), ensure_ascii=False).encode("utf-8"), "application/json")
         elif path == "/health":
             self.send_body(b'{"status":"ok"}', "application/json")
         elif path == "/favicon.ico":
