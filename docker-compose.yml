@@ -181,8 +181,8 @@ services:
       MINIBANK_SAMPLE_USERS: ${MINIBANK_SAMPLE_USERS:-8}
       MINIBANK_CARD_ROWS_PER_USER: ${MINIBANK_CARD_ROWS_PER_USER:-500}
       MINIBANK_CARD_SCAN_ROWS: ${MINIBANK_CARD_SCAN_ROWS:-250000}
-      MINIBANK_CARD_FROM: ${MINIBANK_CARD_FROM:-}
-      MINIBANK_CARD_TO: ${MINIBANK_CARD_TO:-}
+      MINIBANK_CARD_FROM: ${MINIBANK_CARD_FROM-2019-01-01}
+      MINIBANK_CARD_TO: ${MINIBANK_CARD_TO-2020-03-01}
       MINIBANK_AML_ROWS: ${MINIBANK_AML_ROWS:-2000}
       MINIBANK_AML_FROM: ${MINIBANK_AML_FROM:-}
       MINIBANK_AML_TO: ${MINIBANK_AML_TO:-}
@@ -198,14 +198,17 @@ services:
       PGDATABASE: minibank
       PGUSER: minibank
       PGPASSWORD: ${MINIBANK_POSTGRES_PASSWORD:-minibank-dev}
+      MINIBANK_CHAOS_LOG_PATH: /truth/chaos_log.jsonl
       MINIBANK_STATE_DIR: /state
       MINIBANK_STATUS_DIR: /status
       REPLAY_SPEED: ${REPLAY_SPEED:-0}
       REPLAY_START: ${REPLAY_START:-}
       REPLAY_END: ${REPLAY_END:-}
       REPLAY_RUN_ID: ${REPLAY_RUN_ID:-default}
+      CHAOS_LEVEL: ${CHAOS_LEVEL:-0}
     volumes:
       - ./data/prepared:/app/data/prepared:ro
+      - ./ground_truth:/truth
       - replay-state:/state
       - source-status:/status
     depends_on:
@@ -275,10 +278,13 @@ services:
     environment:
       MINIBANK_STATE_DIR: /state
       CHAOS_LEVEL: ${CHAOS_LEVEL:-0}
+      CHAOS_TIMEOUT_SECONDS: ${CHAOS_TIMEOUT_SECONDS:-30}
+      MINIBANK_STATUS_DIR: /status
       MINIBANK_CHAOS_LOG_PATH: /truth/chaos_log.jsonl
     volumes:
       - fx-cache:/state
       - ./ground_truth:/truth
+      - source-status:/status
     ports:
       - "127.0.0.1:${MINIBANK_FX_PORT:-8001}:8000"
     healthcheck: *source-api-health
@@ -290,10 +296,13 @@ services:
     environment:
       MINIBANK_CREDIT_RPM: ${MINIBANK_CREDIT_RPM:-60}
       CHAOS_LEVEL: ${CHAOS_LEVEL:-0}
+      CHAOS_TIMEOUT_SECONDS: ${CHAOS_TIMEOUT_SECONDS:-30}
+      MINIBANK_STATUS_DIR: /status
       MINIBANK_CHAOS_LOG_PATH: /truth/chaos_log.jsonl
     volumes:
       - ./data/prepared:/app/data/prepared:ro
       - ./ground_truth:/truth
+      - source-status:/status
     ports:
       - "127.0.0.1:${MINIBANK_CREDIT_PORT:-8002}:8000"
     healthcheck: *source-api-health
@@ -310,11 +319,19 @@ services:
       SETTLEMENT_DATE: ${SETTLEMENT_DATE:-}
       SETTLEMENT_SKIP_DATE: ${SETTLEMENT_SKIP_DATE:-}
       SETTLEMENT_RESEND: ${SETTLEMENT_RESEND:-0}
+      SETTLEMENT_LATE_DATE: ${SETTLEMENT_LATE_DATE:-}
+      SETTLEMENT_LATE_HOURS: ${SETTLEMENT_LATE_HOURS:-6}
+      REPLAY_SPEED: ${REPLAY_SPEED:-0}
+      REPLAY_START: ${REPLAY_START:-}
+      REPLAY_END: ${REPLAY_END:-}
+      REPLAY_RUN_ID: ${REPLAY_RUN_ID:-default}
+      MINIBANK_STATE_DIR: /state
       MINIBANK_CHAOS_LOG_PATH: /truth/chaos_log.jsonl
       MINIBANK_STATUS_DIR: /status
     volumes:
       - ./data/prepared:/app/data/prepared:ro
       - ./ground_truth:/truth
+      - replay-state:/state
       - source-status:/status
     depends_on:
       seaweedfs:

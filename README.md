@@ -57,7 +57,7 @@ Giao dịch thẻ và log cấp phép chạy streaming thẳng lên Silver. Dữ
 | `credit-bureau-api` | Điểm tín dụng FICO (có phân trang và rate limit) | API pull bằng Airflow |
 | `settlement-file` | File đối soát CSV cuối ngày | File batch bằng Airflow sensor |
 
-Bản dev có lỗi giả lập cho card gateway, hai API và file settlement. Xem chế độ của từng nguồn trong [hướng dẫn replay](docs/sources/README.md). Các kịch bản chaos còn lại nằm trong [kế hoạch ngày 5](PLAN.md).
+Bản dev có lỗi giả lập cho cả năm nguồn. Xem chế độ của từng nguồn trong [hướng dẫn replay](docs/sources/README.md). Các kịch bản chaos còn lại nằm trong [kế hoạch ngày 5](PLAN.md).
 
 ### Tech stack
 

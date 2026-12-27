@@ -118,7 +118,7 @@ Mọi service dùng chung một khung phát lại trong `services/common/`:
 
 ### 3.4 Chaos mode
 
-Bản dev dùng `CHAOS_LEVEL=0|1|2` ở card gateway và hai API; settlement có tùy chọn gửi lại hoặc bỏ upload một ngày. Các hành động được ghi vào `ground_truth/chaos_log.jsonl`. Xem [tài liệu replay](docs/sources/README.md) để chạy các kịch bản đã có. Bảng dưới mô tả phạm vi chaos của demo cuối dự án.
+Bản dev dùng `CHAOS_LEVEL=0|1|2` ở core banking, card gateway và hai API; settlement có tùy chọn gửi lại, gửi muộn hoặc bỏ upload một ngày. Các hành động được ghi vào `ground_truth/chaos_log.jsonl`. Xem [tài liệu replay](docs/sources/README.md) để chạy các kịch bản đã có. Bảng dưới mô tả phạm vi chaos của demo cuối dự án.
 
 | Lỗi | Áp dụng cho | Pipeline phải xử lý thế nào |
 |---|---|---|
@@ -126,7 +126,7 @@ Bản dev dùng `CHAOS_LEVEL=0|1|2` ở card gateway và hai API; settlement có
 | Event đến trễ (5–30 phút) | card-gateway | Watermark, cập nhật lại aggregate |
 | Sai thứ tự | CDC, card-gateway | Lấy bản mới nhất theo `updated_at` / LSN |
 | Mất event | card-gateway | Phát hiện qua đối soát với file settlement |
-| Null / sai định dạng / số tiền âm trên một bản sao bản ghi | tất cả | Đẩy vào bảng `quarantine`, không làm chết job |
+| Null / sai định dạng trên một bản sao bản ghi, số tiền âm ở lệnh chuyển tiền | card-gateway, core-banking | Đẩy vào bảng `quarantine`, không làm chết job. Giữ lại số tiền âm ở giao dịch thẻ vì đó là hoàn tiền trong dữ liệu gốc |
 | Đổi schema (thêm cột) | core-banking, card-gateway | Schema evolution, không vỡ pipeline |
 | API lỗi 500 / 429 / timeout | fx-rate-api, credit-bureau-api | Retry + exponential backoff, idempotent |
 | File thiếu / đến muộn / bị gửi lại | settlement-file | Sensor timeout, không ingest trùng |
@@ -357,7 +357,7 @@ minibank-data-platform/
 | Máy không đủ RAM cho cả stack | Dùng Redpanda thay Kafka, giới hạn memory từng container, tắt Superset khi không cần, thu nhỏ tập con dữ liệu |
 | Dữ liệu Kaggle quá lớn để xử lý trên laptop | Chỉ dùng tập con (vài trăm user, 1 năm; AML `HI-Small`). Tăng dần ở ngày 6 |
 | Schema thật khác với tài liệu | Ngày 1 kiểm tra trên file thật trước khi viết contracts và code |
-| Frankfurter không có tỷ giá cho một số loại tiền trong bộ AML (ví dụ Bitcoin) | Dùng tỷ giá ngụ ý từ cặp số tiền gửi / nhận trong chính giao dịch, hoặc đưa vào quarantine, và ghi rõ trong docs |
+| Frankfurter thiếu tỷ giá của một loại tiền trong bộ AML vào một ngày nào đó (ngày 2022-09-02 có đủ cả 15 loại, kể cả Bitcoin) | Dùng tỷ giá ngụ ý từ cặp số tiền gửi / nhận trong chính giao dịch, hoặc đưa vào quarantine, và ghi rõ trong docs |
 | Debezium cấu hình lâu | Timebox nửa ngày. Không kịp thì tạm dùng worker poll bảng theo `updated_at` và ghi chú lại |
 | Streaming fraud quá phức tạp | Làm rule 1, 2, 5, 6 trước. Rule 3, 4 và 7 là phần mở rộng |
 | Trễ tiến độ | Ưu tiên theo thứ tự: Ingestion → Silver → Gold → Fraud / AML → Dashboard. Dashboard có thể thay bằng notebook |

@@ -23,6 +23,8 @@ Nếu đã có Python 3.12, chạy `python -m services.prepare` từ gốc repo 
 | `data/prepared/customers.jsonl`, `cards.jsonl`, `credit_scores.jsonl` | Snapshot theo khách thẻ đã chọn. `customer_id` là vị trí dòng từ 0 trong file users |
 | `data/prepared/card_transactions.jsonl` | Mọi lần cấp phép trong mẫu, bao gồm lần bị từ chối |
 | `data/prepared/transfers.jsonl` | Giao dịch AML theo timestamp. Tài khoản được xác định từ phía gửi và nhận |
+| `data/prepared/core_changes.jsonl` | Thẻ mở trong khoảng dữ liệu, và thay đổi giả lập của khách, thẻ dùng khi bật chaos |
+| `data/prepared/settlement_days.jsonl` | Các ngày có giao dịch thẻ, dùng để phát file settlement theo nhịp |
 | `data/prepared/manifest.json` | Số dòng và khoảng event time của từng đầu ra |
 | `ground_truth/card_fraud.jsonl`, `aml.jsonl`, `label_summary.json` | Nhãn gốc nối bằng `event_id` và số nhãn dương theo nguồn |
 
@@ -35,7 +37,7 @@ Job đọc CSV tuần tự rồi chỉ giữ mẫu để sắp xếp. Ngày gi�
 | `MINIBANK_SAMPLE_USERS` | `8` | Chọn ID khách từ 0 đến trước giá trị này |
 | `MINIBANK_CARD_ROWS_PER_USER` | `500` | Trần số giao dịch mỗi khách |
 | `MINIBANK_CARD_SCAN_ROWS` | `250000` | Số dòng tối đa quét từ CSV thẻ |
-| `MINIBANK_CARD_FROM`, `MINIBANK_CARD_TO` | Trống | Khoảng ngày UTC của giao dịch thẻ |
+| `MINIBANK_CARD_FROM`, `MINIBANK_CARD_TO` | `2019-01-01`, `2020-03-01` | Khoảng ngày UTC của giao dịch thẻ. Để trống để lấy từ đầu lịch sử mỗi khách |
 | `MINIBANK_AML_ROWS` | `2000` | Trần số giao dịch AML được giữ |
 | `MINIBANK_AML_FROM`, `MINIBANK_AML_TO` | Trống | Khoảng ngày UTC của giao dịch AML |
 
@@ -43,11 +45,9 @@ Job đọc CSV tuần tự rồi chỉ giữ mẫu để sắp xếp. Ngày gi�
 
 Mẫu mặc định dùng để kiểm tra ingestion. Để chấm rule AML, chọn các khoảng liền mạch, giữ lịch sử trước khoảng chấm theo kích thước cửa sổ của rule và kiểm tra độ phủ nhãn trong `label_summary.json`. Rút ngẫu nhiên từng giao dịch có thể làm đứt chuỗi chuyển tiền và giảm fan-in/fan-out.
 
-Để thử đường chuyển nhãn và hiển thị kết quả, có thể thêm cấu hình sau vào `.env` rồi chạy lại `prepare-data`:
+Để thử đường chuyển nhãn và hiển thị kết quả, giữ khoảng ngày thẻ mặc định, thêm cấu hình sau vào `.env` rồi chạy lại `prepare-data`:
 
 ```dotenv
-MINIBANK_CARD_FROM=2019-01-01
-MINIBANK_CARD_TO=2020-03-01
 MINIBANK_AML_FROM=2022-09-02
 MINIBANK_AML_TO=2022-09-03
 MINIBANK_AML_ROWS=20000
