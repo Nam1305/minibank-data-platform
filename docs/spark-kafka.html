@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Spark nối với Kafka</title>
+<meta name="claude:search" content="Hình mô phỏng từng bước cách Spark đọc dữ liệu từ Kafka qua 4 JAR rồi ghi vào Delta Lake. Người xem bấm từng bước để theo message, hoặc gỡ thử một JAR để xem luồng gãy ở đâu và báo lỗi gì. Có phần chọn một message mẫu và xem nó đổi dạng từ bytes, thành dòng của bảng, rồi thành Bronze và Silver. Phần dưới giải thích vì sao cần Spark. Sơ đồ tương tác, nền xanh lá, tiếng Việt.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#07130d);--ink:light-dark(#0b0b10,#eefaf4);--mist:light-dark(#eafaf2,#10271b);--band:light-dark(#00a862,#04452a);--box:light-dark(#fff,#0b1d14);--soft:light-dark(#4b5650,#a9c0b4);--line:light-dark(#0b0b10,#5f8a74);--hot:#ffe14d;--bad:light-dark(#c4161c,#ff8a80)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,56px) max(4vw,16px)}.in{max-width:1240px;margin:auto}
+h1,h2,h3,b.n{font-family:"Space Grotesk",Inter,sans-serif;line-height:1.1;margin:0}
+h1{font-size:clamp(32px,5vw,52px);font-weight:500;text-wrap:balance}h2{font-size:clamp(25px,3.4vw,36px);font-weight:500;text-wrap:balance}
+h3{font-size:16px;font-weight:700;overflow-wrap:anywhere}p{margin:0;max-width:68ch}
+.lead{margin-top:14px;font-size:17px}
+code{font:600 .92em ui-monospace,Consolas,monospace;overflow-wrap:anywhere}
+.green{background:var(--band);padding-block:22px 34px}
+.cap{background:var(--box);padding:16px 18px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px;align-items:center;min-height:128px;margin-bottom:16px}
+.cap h3{font-size:19px;margin-bottom:5px}.cap.err h3{color:var(--bad)}.cap p{font-size:16px}
+.ctl{display:flex;gap:8px;flex-wrap:wrap}
+button{font:600 15px Inter,system-ui,sans-serif;min-height:44px;padding:0 16px;border:2px solid var(--line);background:var(--box);color:var(--ink);cursor:pointer;border-radius:4px}
+button.main{background:var(--ink);color:var(--bg);border-color:var(--ink)}button:disabled{opacity:.4;cursor:default}
+button:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+#stage{position:relative;display:grid;grid-template-columns:minmax(0,1fr) 62px minmax(0,2.7fr) 62px minmax(0,1fr);align-items:stretch}
+.st{background:var(--box);border:2px solid var(--line);padding:12px;display:flex;flex-direction:column;transition:background .25s}
+.st p{font-size:14px;line-height:1.42;margin-top:5px;color:var(--soft)}
+.slot{height:36px;flex:none;margin-top:auto}
+.st.on{box-shadow:0 0 0 4px var(--hot)}
+.st.off{border-style:dashed;background:transparent}.st.off h3{text-decoration:line-through}.band .st.off,.band .st.off p{color:#fff}
+.log{display:grid;gap:3px;margin:10px 0;flex:1;grid-auto-rows:minmax(26px,1fr)}.log i{font:600 13px ui-monospace,Consolas,monospace;background:var(--mist);padding:3px 7px;display:flex;align-items:center}
+.spark{border:2px solid var(--line);background:var(--mist);padding:12px}
+.spark>h3{margin-bottom:10px;font-size:18px}
+.jars{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.eng{grid-column:1/-1}
+.jars button{min-height:44px;font-size:14px;padding:0 10px;margin-top:8px;align-self:start}
+.wire{display:flex;flex-direction:column;justify-content:center;gap:8px;color:#fff;font-size:13px;font-weight:600;text-align:center;line-height:1.2}
+.wire svg{width:100%;height:14px;display:block}
+#tok{position:absolute;left:0;top:0;z-index:2;background:var(--hot);color:#0b0b10;font:600 13px/28px Inter,system-ui,sans-serif;padding:0 9px;border-radius:14px;white-space:nowrap;transition:transform .6s cubic-bezier(.5,0,.2,1);pointer-events:none}
+#tok.err{background:#c4161c;color:#fff}
+.note{color:#fff;font-size:14px;margin-top:14px;max-width:90ch}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:clamp(20px,4vw,56px);align-items:start}
+.bar{display:flex;height:64px;margin:6px 0 14px}.bar i{display:block}
+.k{display:grid;grid-template-columns:18px 5.2ch minmax(0,1fr);gap:12px;align-items:baseline;padding:10px 0;border-top:1px solid var(--line)}
+.k b{font:700 20px "Space Grotesk",Inter,sans-serif}.k i{width:16px;height:16px;align-self:start;margin-top:6px}
+.a{background:#00a862}.b{background:#ffd21f}.c{background:#d9262c}.d{border:2px dashed var(--ink)}
+.mist{background:var(--mist)}
+.jobs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(16px,3vw,40px);margin-top:24px}
+.jobs div{border-top:4px solid var(--ink);padding-top:12px}.jobs b.n{font-size:40px;font-weight:500;display:block;margin-bottom:6px}
+.jobs p{margin-top:8px}
+.pick{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:16px}.pick>span{flex:0 0 136px;font-weight:600}
+.pick button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.sg{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2.1fr);gap:clamp(16px,3vw,40px);border-top:4px solid var(--ink);padding:18px 0 34px;transition:opacity .35s}
+.sg.wait{opacity:.15}.sg h3{font-size:22px;font-weight:500}.sg p{margin-top:8px}.sg pre{background:var(--mist);padding:10px 12px;margin:12px 0 0;font:13px/1.5 ui-monospace,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+.row{display:flex;flex-wrap:wrap;border:solid var(--line);border-width:2px 0 0 2px}
+.cl{flex:1 1 auto;max-width:100%;border:solid var(--line);border-width:0 2px 2px 0;padding:7px 10px;font:14px/1.45 ui-monospace,Consolas,monospace;overflow-wrap:anywhere}
+.cl b,.cl small{font-size:13px}.cl small{color:var(--soft);margin-left:7px}.cl span{display:block;margin-top:2px}.cl.full{flex-basis:100%}
+.cl.has{box-shadow:inset 0 0 0 3px var(--hot)}mark{background:var(--hot);color:#0b0b10}
+.by{display:flex;flex-wrap:wrap;gap:3px;margin-top:5px}.by i{font-style:normal;background:var(--mist);text-align:center;width:27px;padding:2px 0;line-height:1.25;white-space:pre}.by i.h{background:var(--hot);color:#0b0b10}.by em{font-style:normal;color:var(--soft);align-self:center;padding:0 5px;font-size:13px}
+.say{font-weight:600;margin-bottom:10px}.sg .say{margin-top:0}
+@media(max-width:680px){.sg{grid-template-columns:minmax(0,1fr)}.pick>span{flex-basis:100%}
+
+.cap{grid-template-columns:minmax(0,1fr);min-height:0}.cap>div:first-child{min-height:150px}
+#stage{grid-template-columns:minmax(0,1fr)}.wire{flex-direction:row;padding:9px 0;gap:14px;align-items:center}.wire{min-height:52px}.wire svg{width:36px;transform:rotate(90deg);margin:0 -8px}
+.two,.jobs{grid-template-columns:minmax(0,1fr)}.spark{padding:10px}.jars{gap:10px}.st{padding:10px}}
+@media(prefers-reduced-motion:reduce){#tok,.st,.sg{transition:none}}
+</style></head><body>
+<header class="band"><div class="in">
+<h1>Spark không tự hiểu Kafka, 4 JAR này là cầu nối</h1>
+<p class="lead">Kafka giữ giao dịch thẻ dưới dạng bytes. Spark lấy chúng ra, lưu lại và làm sạch để đối soát được. Bấm “Bước tiếp” để đi theo dữ liệu, hoặc gỡ thử một JAR để xem luồng gãy ở đâu.</p>
+</div></header>
+
+<section class="band green"><div class="in">
+<div class="cap" id="cap"><div aria-live="polite"><h3 id="ct"></h3><p id="cp"></p></div>
+<div class="ctl"><button id="prev">Lùi</button><button id="next" class="main">Bước tiếp</button><button id="play">Tự chạy</button></div></div>
+<div id="stage">
+ <div class="st" data-s="kafka"><h3>Kafka</h3><p>Container riêng, topic <code>card.transactions</code></p>
+  <div class="log" aria-hidden="true"><i>offset 0</i><i>offset 1</i><i>offset 2</i><i>…</i><i>offset 3669</i></div><p>Mỗi ô là một lần quẹt thẻ được duyệt.</p><div class="slot"></div></div>
+ <div class="wire"><span>xin dữ liệu</span><svg viewBox="0 0 60 14" aria-hidden="true"><g><path d="M58 7H8M14 1L6 7l8 6" fill="none" stroke="#fff" stroke-width="2"/></g></svg><svg viewBox="0 0 60 14" aria-hidden="true"><g><path d="M2 7h50M46 1l8 6-8 6" fill="none" stroke="#fff" stroke-width="2"/></g></svg><span>trả bytes</span></div>
+ <div class="spark"><h3>Container Spark</h3><div class="jars" id="jars"></div></div>
+ <div class="wire"><span>ghi bảng</span><svg viewBox="0 0 60 14" aria-hidden="true"><g><path d="M2 7h50M46 1l8 6-8 6" fill="none" stroke="#fff" stroke-width="2"/></g></svg></div>
+ <div class="st" data-s="delta"><h3>Delta Lake</h3><p>Bảng <code>bronze.card_transactions</code> trên volume <code>delta-data</code></p><p>Kèm checkpoint: ghi nhớ đã đọc đến offset nào, để lần sau đọc tiếp và không ghi trùng.</p><div class="log" aria-hidden="true"><i>dòng 1</i><i>dòng 2</i><i>…</i><i>dòng 3670</i></div><div class="slot"></div></div>
+ <div id="tok" aria-hidden="true"></div>
+</div>
+<p class="note">Thứ tự bên trong Spark đã được đơn giản hóa. Khi thiếu JAR, lỗi thật có thể nổ sớm hơn, ngay lúc Spark nạp connector, và tên class trong lỗi có thể khác.</p>
+</div></section>
+
+<section class="band"><div class="in">
+<h2>Một message đổi dạng thế nào trên đường đi</h2>
+<p class="lead">Chọn một message rồi xem nó ở từng chặng. Phần tô vàng là cùng một trường, từ những byte trong Kafka đến một ô có kiểu dữ liệu trong Silver.</p>
+<div class="pick" id="pm"><span>Message</span></div>
+<div class="pick" id="pf"><span>Theo dõi trường</span></div>
+<div class="pick" style="margin-bottom:28px"><button id="run" class="main">Cho message chạy</button></div>
+<div id="flow"></div>
+<p style="font-size:14px;color:var(--soft)">Nội dung giao dịch lấy từ dữ liệu mẫu của dự án. Offset, giờ gửi và giờ nhận là ví dụ. Code của A2, A3 và tên cột <code>payload</code> là gợi ý, chưa có trong repo.</p>
+</div></section>
+
+<section class="band mist"><div class="in two">
+<div><h2>Vì sao phải nối: Kafka giữ cả hàng lỗi</h2>
+<p class="lead">Kafka chỉ nhận, xếp hàng và giao lại. Nó không biết message nào trùng hay sai, không join được với file settlement, và mặc định chỉ giữ 7 ngày.</p>
+<p class="lead">Đây là topic giao dịch khi chạy thử với chaos mức 2. Spark là bên phân loại.</p></div>
+<div><h3>3.783 message trong Kafka gồm những gì</h3>
+<div class="bar" role="img" aria-label="3.535 bản đúng, 130 bản gửi trùng, 118 bản lỗi"><i class="a" style="width:93.45%"></i><i class="b" style="width:3.43%"></i><i class="c" style="width:3.12%"></i></div>
+<div class="k"><i class="a"></i><b>3.535</b><span>giao dịch đúng, Spark đưa vào Silver</span></div>
+<div class="k"><i class="b"></i><b>130</b><span>bản gửi trùng, Spark bỏ theo <code>event_id</code></span></div>
+<div class="k"><i class="c"></i><b>118</b><span>bản có <code>amount="invalid"</code>, Spark tách vào <code>quarantine</code></span></div>
+<div class="k"><i class="d"></i><b>135</b><span>giao dịch bị mất, không hề có trong Kafka. Chỉ lộ ra khi Spark so với file settlement</span></div>
+</div></div></section>
+
+<section class="band"><div class="in"><h2>Spark làm gì trong phần việc của A</h2>
+<div class="jobs">
+<div><b class="n">A2</b><h3>Chép nguyên văn vào Bronze</h3><p>Đọc hai topic, giữ nguyên payload và thêm nguồn, partition, offset, giờ nhận.</p><p>Nếu bước sau sai thì làm lại từ Bronze, không cần Kafka còn dữ liệu.</p></div>
+<div><b class="n">A3</b><h3>Làm sạch giao dịch</h3><p>Parse JSON, đổi <code>"39.69"</code> thành số tiền thật, tách bản lỗi rồi mới bỏ trùng.</p><p>B dùng bảng này để đối soát với settlement.</p></div>
+<div><b class="n">A4</b><h3>Làm sạch auth log</h3><p>Cùng cách làm, nhưng giữ cả 66 lần quẹt bị từ chối.</p><p>Đây là đầu vào cho rule phát hiện dò thẻ sau này.</p></div>
+</div>
+<p class="lead">A1 chưa xử lý dữ liệu. Nó chỉ lắp 4 JAR vào image và khai báo địa chỉ <code>kafka:19092</code>, để ba việc trên chạy được.</p>
+</div></section>
+
+<script>{
+const $=i=>document.getElementById(i);
+const J={
+ clients:['kafka-clients','Người nói chuyện với Kafka: mở kết nối mạng, xin và nhận message.','NoClassDefFoundError: org/apache/kafka/…','Không còn ai biết giao thức của Kafka, nên không mở được kết nối.'],
+ conn:['spark-sql-kafka','Phiên dịch viên: dạy Spark hiểu format("kafka"), đổi message thành dòng của bảng.','Failed to find data source: kafka','Spark không biết “kafka” là nguồn dữ liệu gì. Đây là lỗi sẽ gặp nếu chưa làm A1.'],
+ pool:['commons-pool2','Tủ giữ kết nối: cất consumer đã mở để dùng lại, khỏi mở mới mỗi lần.','NoClassDefFoundError: org/apache/commons/pool2/…','Connector dùng thư viện này để quản lý consumer, thiếu là không chạy được.'],
+ token:['spark-token-provider','Người lo giấy tờ: cấu hình bảo mật và token khi Kafka bắt đăng nhập.','NoClassDefFoundError: org/apache/spark/kafka010/…','Kafka của dự án không bắt đăng nhập, nhưng connector vẫn gọi code trong JAR này. Vì thế vẫn phải có.']};
+const S=[
+ ['kafka','3.670 message','Dữ liệu đang nằm trong Kafka','card-gateway đã gửi 3.670 giao dịch vào topic. Mỗi message có một số thứ tự gọi là offset.'],
+ ['engine','format("kafka")','Job yêu cầu đọc Kafka','Code của A2 gọi spark.readStream.format("kafka"). Bản thân Spark không có sẵn nguồn này.'],
+ ['conn','tôi biết đọc','spark-sql-kafka nhận việc','JAR này đăng ký tên “kafka” với Spark, rồi tính xem cần đọc từ offset nào đến offset nào.'],
+ ['token','không cần token','spark-token-provider kiểm tra bảo mật','Kafka ở đây dùng PLAINTEXT, tức là không đăng nhập, nên không phải xin token.'],
+ ['pool','mượn consumer','commons-pool2 đưa ra một consumer','Consumer là đối tượng đọc Kafka. Có sẵn thì dùng lại, chưa có thì tạo mới.'],
+ ['clients','xin từ offset 0','kafka-clients gọi sang Kafka','Nó mở kết nối tới kafka:19092 và xin message, bắt đầu từ earliest, tức là message cũ nhất.'],
+ ['kafka','trả bytes','Kafka trả message về','Kafka gửi bản sao. Message gốc vẫn nằm trong topic nên đọc lại được.'],
+ ['conn','bytes → dòng','Message thành dòng của bảng','Connector đổi mỗi message thành một dòng có các cột key, value, topic, partition, offset và timestamp.'],
+ ['engine','thêm 4 cột','Spark xử lý','Code của A2 đổi value sang chuỗi, thêm _source, _kafka_partition, _kafka_offset và _ingested_at.'],
+ ['delta','3.670 dòng','Dữ liệu nằm trong Bronze','Spark ghi bảng Delta và lưu checkpoint. Chạy lại job thì vẫn là 3.670 dòng. Từ đây A3 làm sạch tiếp.']];
+$('jars').innerHTML=Object.entries(J).map(([k,v])=>`<div class="st" data-s="${k}"><h3>${v[0]}</h3><p>${v[1]}</p><button id="rm-${k}" data-k="${k}" aria-pressed="false">Gỡ thử</button><div class="slot"></div></div>`).join('')
+ +'<div class="st eng" data-s="engine"><h3>Spark và code của job</h3><p>Đọc, lọc, ép kiểu, bỏ trùng, ghi bảng. Đây là phần A viết.</p><div class="slot"></div></div>';
+let at=0,timer=0;const gone=new Set(),tok=$('tok'),stage=$('stage');
+const box=k=>stage.querySelector(`[data-s=${k}]`);
+const stop=()=>{const i=S.findIndex(s=>gone.has(s[0]));return i<0?S.length:i};
+function place(){const s=box(S[at][0]).querySelector('.slot').getBoundingClientRect(),g=stage.getBoundingClientRect();
+ tok.style.transform=`translate(${s.left-g.left}px,${s.top-g.top+4}px)`}
+function draw(){const lim=stop();if(at>lim)at=lim;const [k,t,h,p]=S[at],bad=at===lim;
+ for(const e of stage.querySelectorAll('.st')){e.classList.toggle('on',e.dataset.s===k);e.classList.toggle('off',gone.has(e.dataset.s))}
+ $('cap').classList.toggle('err',bad);tok.classList.toggle('err',bad);
+ tok.textContent=bad?'dừng ở đây':t;$('ct').textContent=bad?J[k][2]:h;$('cp').textContent=bad?`Thiếu ${J[k][0]}. ${J[k][3]}`:p;
+ $('prev').disabled=at===0;$('next').disabled=bad;$('next').textContent=at===S.length-1?'Xem lại':'Bước tiếp';
+ place();if(bad)halt()}
+function halt(){clearInterval(timer);timer=0;$('play').textContent='Tự chạy'}
+$('next').onclick=()=>{halt();at=at===S.length-1?0:at+1;draw()};
+$('prev').onclick=()=>{halt();at--;draw()};
+$('play').onclick=()=>{if(timer)return halt();if(at>=S.length-1||at===stop())at=0;draw();if(at===stop())return;
+ $('play').textContent='Tạm dừng';timer=setInterval(()=>{at++;draw();if(at===S.length-1)halt()},4200)};
+$('jars').onclick=e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.k;halt();
+ if(gone.delete(k)){b.textContent='Gỡ thử';b.setAttribute('aria-pressed','false')}
+ else{gone.add(k);b.textContent='Lắp lại';b.setAttribute('aria-pressed','true');at=S.length-1}
+ draw()};
+const snap=()=>{tok.style.transition='none';place();void tok.offsetWidth;tok.style.transition=''};
+const ro=new ResizeObserver(snap);ro.observe(stage);draw();document.fonts?.ready.then(snap);
+
+// One message, shown in the shape it has at each stage.
+const msg=(event_id,event_time,customer_id,card_index,amount,mcc,merchant_id,merchant_city,merchant_state)=>({event_id,event_time:event_time+':00+00:00',customer_id,card_index,amount,currency:'USD',mcc,entry_mode:'Chip Transaction',merchant_id,merchant_city,merchant_state,approved:true,errors:[],emitted_at:'2026-12-28T13:05:12.481203+00:00'});
+const M=[
+ ['Giao dịch thường',1,msg('e491c698-119a-54a5-894f-2affdddef4fd','2019-01-01T06:42',1,2,'110.52','5300','4937362508976226544','Little Neck','NY')],
+ ['Hoàn tiền',48,msg('327de348-0137-53ef-b989-179cae498d8d','2019-01-04T13:17',0,1,'-91.00','5499','1799189980464955940','Princeton','MA')],
+ ['Bản gửi trùng',64,msg('bf52dfa4-04b8-5e51-8b45-3e4aaf73d4d2','2019-01-05T17:43',5,0,'78.98','5300','4665273507037692251','Davenport','IA')],
+ ['Bản lỗi',1,msg('37785e51-e447-5b69-bb82-77df000a92cd','2019-01-01T06:33',2,0,'invalid','7832','1432252931779863776','Alhambra','CA')]];
+const F=['amount','event_id','event_time'];let mi=0,fi=0,run=0;
+// Same text as Python json.dumps, which is what card-gateway sends.
+const dumps=o=>'{'+Object.entries(o).map(([k,v])=>`"${k}": ${JSON.stringify(v)}`).join(', ')+'}';
+const hex=s=>[...s].map(c=>c.charCodeAt(0).toString(16).toUpperCase().padStart(2,'0'));
+const cell=(n,ty,v,o='')=>`<div class="cl ${o}"><b>${n}</b><small>${ty}</small><span>${v}</span></div>`;
+const row=a=>`<div class="row">${a.map(x=>cell(...x)).join('')}</div>`;
+const ts=s=>s.slice(0,19).replace('T',' ');
+function bytes(s,a,b){const h=hex(s);let out='',last=-1;
+ for(let i=0;i<s.length;i++){if(!(i<10||(i>=a-5&&i<b+4)||i>=s.length-3))continue;
+  if(i>last+1)out+=`<em>… ${i-last-1} byte …</em>`;out+=`<i class="${i>=a&&i<b?'h':''}">${h[i]}\n${s[i]}</i>`;last=i}
+ return `<div class="by">${out}</div>`}
+function show(){const [name,off,m]=M[mi],f=F[fi],s=dumps(m),key=`${m.customer_id}:${m.card_index}`,a=s.indexOf(`"${f}": "`)+f.length+5,b=a+m[f].length;
+ const sent='2026-12-28 13:05:12.482',got='2026-12-28 13:20:41',hit=n=>n===f?'has':'',mk=s.slice(0,a)+`<mark>${m[f]}</mark>`+s.slice(b),val=`[${hex(s).slice(0,8).join(' ')} …] (${s.length} byte)`;
+ const src=[['_source','string','card.transactions'],['_kafka_partition','int',0],['_kafka_offset','bigint',off],['_ingested_at','timestamp',got],['ingest_date','date','2026-12-28']];
+ const silver=row([['event_id','string',m.event_id,hit('event_id')],['event_time','timestamp',ts(m.event_time),hit('event_time')],['emitted_at','timestamp',ts(m.emitted_at)],['customer_id','int',m.customer_id],['card_index','int',m.card_index],['amount','decimal(18,2)',m.amount,hit('amount')],['currency','string',m.currency],['mcc','string',m.mcc],['merchant_id','string',m.merchant_id],['entry_mode','string',m.entry_mode],['merchant_city','string',m.merchant_city],['merchant_state','string',m.merchant_state],['channel','string','null']]);
+ const end=mi===3?['Vào silver.quarantine, không vào Silver','Chữ “invalid” không ép được thành số, nên bản này bị tách ra kèm lý do. Bản đúng cùng event_id vẫn vào Silver bình thường.',
+   row([['source','string','card.transactions'],['source_ref','string',`card.transactions/0/${off}`],['event_id','string',m.event_id,hit('event_id')],['reason','string','amount không phải số',hit('amount')],['_ingested_at','timestamp',got],['payload','string',mk,'full']])]
+  :mi===2?['Silver không thêm dòng nào','Đây là bản thứ hai của cùng một giao dịch. MERGE thấy event_id đã có nên bỏ qua. Bronze vẫn giữ đủ hai bản để đếm kafka_copies.',
+   '<p class="say">Dòng đã có sẵn từ bản đầu tiên, giữ nguyên:</p>'+silver]
+  :['Một dòng trong silver.card_transactions',mi===1?'Số tiền âm là hoàn tiền, không phải lỗi, nên vẫn được giữ.':'JSON được tách thành từng cột. Số tiền giờ là số thật, cộng và so sánh được.',silver];
+ const G=[
+  ['Kafka lưu một record','Kafka chỉ thấy key và value là hai dãy byte. Nó không biết bên trong là JSON, cũng không biết đâu là số tiền. Mỗi ô dưới đây là một byte: mã hex ở trên, ký tự ở dưới.','',
+   row([['topic','',"card.transactions"],['partition','',0],['offset','',off],['timestamp','giờ gửi',sent],['key','byte[]',bytes(key,-9,-9)],['value',`byte[], ${s.length} byte`,bytes(s,a,b),'full']])],
+  ['kafka-clients nhận về một object','Bytes đi qua mạng và được gói thành ConsumerRecord trong bộ nhớ Java. Nội dung value chưa đổi gì.','',
+   `<pre style="margin:0">ConsumerRecord(\n  topic = card.transactions, partition = 0, offset = ${off},\n  CreateTime = ${Date.parse(sent.replace(' ','T')+'Z')},\n  serialized key size = ${key.length}, serialized value size = ${s.length},\n  key = byte[${key.length}], <mark>value = byte[${s.length}]</mark>\n)</pre>`],
+  ['spark-sql-kafka đổi thành một dòng','Message nào cũng ra đúng 7 cột này. Trường đang theo dõi vẫn nằm trong cột value kiểu binary, chưa thành cột riêng. Cột timestamp là giờ gửi vào Kafka, không phải giờ quẹt thẻ.','spark.readStream.format("kafka")',
+   row([['key','binary',`[${hex(key).join(' ')}]`],['value','binary',val,'has'],['topic','string','card.transactions'],['partition','int',0],['offset','bigint',off],['timestamp','timestamp',sent],['timestampType','int',0]])],
+  ['A2 ghi vào Bronze','Bytes thành chuỗi đọc được, kèm thông tin nó đến từ đâu. Chưa tách JSON, chưa kiểm tra đúng sai, nên bản trùng và bản lỗi cũng vào đây.','CAST(value AS STRING) AS payload',
+   row([['payload','string',mk,'full'],...src])],
+  ['A3: '+end[0],end[1],mi===2?'MERGE ... ON event_id\nWHEN NOT MATCHED THEN INSERT':"from_json(payload, schema)\nCAST(amount AS DECIMAL(18,2))",end[2]]];
+ $('flow').innerHTML=G.map(g=>`<div class="sg"><div><h3>${g[0]}</h3><p>${g[1]}</p>${g[2]?`<pre>${g[2]}</pre>`:''}</div><div>${g[3]}</div></div>`).join('');
+ for(const [id,n] of [['pm',mi],['pf',fi]])$(id).querySelectorAll('button').forEach((e,i)=>e.setAttribute('aria-pressed',i===n))}
+const quit=()=>{clearInterval(run);run=0;$('run').textContent='Cho message chạy';$('flow').querySelectorAll('.wait').forEach(e=>e.classList.remove('wait'))};
+$('pm').insertAdjacentHTML('beforeend',M.map((m,i)=>`<button id="m-${i}">${m[0]}</button>`).join(''));
+$('pf').insertAdjacentHTML('beforeend',F.map((f,i)=>`<button id="f-${i}">${f}</button>`).join(''));
+$('pm').onclick=e=>{const b=e.target.closest('button');if(b){quit();mi=+b.id.slice(2);show()}};
+$('pf').onclick=e=>{const b=e.target.closest('button');if(b){quit();fi=+b.id.slice(2);show()}};
+$('run').onclick=()=>{if(run)return quit();const L=[...$('flow').children],calm=matchMedia('(prefers-reduced-motion:reduce)').matches;let i=0;
+ const go=()=>{if(i===L.length)return quit();L[i].classList.remove('wait');L[i].scrollIntoView({block:'center',behavior:calm?'auto':'smooth'});i++};
+ L.forEach(e=>e.classList.add('wait'));$('run').textContent='Hiện hết';run=setInterval(go,3500);go()};
+show();
+}</script></body></html>

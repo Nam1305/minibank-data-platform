@@ -5,7 +5,9 @@ x-spark: &spark
   cpus: 1.0
   environment: &spark-env
     SPARK_LOCAL_IP: 127.0.0.1
+    KAFKA_BOOTSTRAP_SERVERS: kafka:19092
     MINIBANK_LAKE_PATH: ${MINIBANK_LAKE_PATH:-/var/lib/minibank/lake}
+    PYTHONPATH: /workspace/spark
   volumes:
     - ./spark:/workspace/spark:ro
     - ./data:/workspace/data:ro
