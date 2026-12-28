@@ -118,6 +118,7 @@ Với 8 GB RAM, chạy Spark và bật thêm thành phần đang dùng. Các m�
 | Spark + Delta local | `docker compose run --rm --build spark` | 1.25 GiB khi chạy job |
 | Postgres với logical WAL | `docker compose up -d --wait postgres` | 256 MiB. `localhost:5432`, database và user `minibank` |
 | Kafka một node, KRaft | `docker compose up -d --wait kafka` | 768 MiB. `localhost:9092` từ host hoặc `kafka:19092` từ container |
+| Spark đọc Kafka | `docker compose run --rm spark /opt/spark/bin/spark-submit /workspace/spark/smoke_kafka.py` | 1.25 GiB cho Spark và 768 MiB cho Kafka. Bật Kafka và phát dữ liệu thẻ trước. Kết quả thành công có dòng `Kafka smoke passed` kèm số message. Trong Git Bash, thêm `MSYS_NO_PATHCONV=1` trước lệnh |
 | Spark + Delta trên S3 | `docker compose --profile storage run --rm --build spark-s3` | 1.25 GiB cho Spark và 512 MiB cho SeaweedFS. Job tự bật kho S3 và kiểm tra bảng Delta qua `s3a://minibank/smoke/delta` |
 | Airflow và DAG `hello_minibank` | `docker compose up -d --wait airflow` | 1.25 GiB. Mở `http://localhost:8080` rồi trigger DAG từ giao diện |
 
