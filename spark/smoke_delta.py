@@ -2,12 +2,12 @@
 
 import os
 
-from pyspark.sql import SparkSession
+from common import create_spark_session, table_path
 
 
 def main():
-    path = os.environ.get("MINIBANK_SMOKE_PATH", "/var/lib/minibank/lake/smoke/delta")
-    spark = SparkSession.builder.appName("minibank-delta-smoke").getOrCreate()
+    path = os.environ.get("MINIBANK_SMOKE_PATH") or table_path("smoke", "delta")
+    spark = create_spark_session("minibank-delta-smoke")
     try:
         spark.range(3).write.format("delta").mode("overwrite").save(path)
         rows = spark.read.format("delta").load(path).orderBy("id").collect()

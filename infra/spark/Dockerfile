@@ -11,6 +11,10 @@ ADD --chmod=0644 https://repo.maven.apache.org/maven2/org/apache/spark/spark-tok
 ADD --chmod=0644 https://repo.maven.apache.org/maven2/org/apache/kafka/kafka-clients/3.4.1/kafka-clients-3.4.1.jar /opt/spark/jars/
 ADD --chmod=0644 https://repo.maven.apache.org/maven2/org/apache/commons/commons-pool2/2.11.1/commons-pool2-2.11.1.jar /opt/spark/jars/
 
+# Spark supplies PySpark and the Delta JARs. Install just the Python bindings.
+RUN python3 -m pip install --no-cache-dir --no-deps \
+    --target "$(python3 -c 'import sysconfig; print(sysconfig.get_path("purelib"))')" delta-spark==3.3.2
+
 COPY spark-defaults.conf /opt/spark/conf/spark-defaults.conf
 USER spark
 
