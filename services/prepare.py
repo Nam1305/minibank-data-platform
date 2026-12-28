@@ -213,7 +213,9 @@ def main(report):
     batches["transfers"], transfer_labels = prepare_transfers(raw / "ibm_aml" / "HI-Small_Trans.csv")
     metadata = {}
     for name, rows in batches.items():
-        write_json_lines(PREPARED / f"{name}.jsonl", rows)
+        # The reconciliation preview reads the prepared card events as the Spark user.
+        mode = 0o644 if name == "card_transactions" else None
+        write_json_lines(PREPARED / f"{name}.jsonl", rows, mode=mode)
         metadata[name] = {"rows": len(rows)}
         if rows and "event_time" in rows[0]:
             metadata[name].update(first_event_time=rows[0]["event_time"], last_event_time=rows[-1]["event_time"])
