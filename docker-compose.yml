@@ -3,8 +3,9 @@ name: minibank
 x-spark: &spark
   mem_limit: 1280m
   cpus: 1.0
-  environment:
+  environment: &spark-env
     SPARK_LOCAL_IP: 127.0.0.1
+    MINIBANK_LAKE_PATH: ${MINIBANK_LAKE_PATH:-/var/lib/minibank/lake}
   volumes:
     - ./spark:/workspace/spark:ro
     - ./data:/workspace/data:ro
@@ -135,10 +136,11 @@ services:
       context: ./infra/spark
       target: spark-s3
     environment:
-      SPARK_LOCAL_IP: 127.0.0.1
+      <<: *spark-env
       AWS_ACCESS_KEY_ID: minibank
       AWS_SECRET_ACCESS_KEY: ${MINIBANK_S3_SECRET_KEY:-minibank-dev-secret}
       MINIBANK_SMOKE_PATH: s3a://minibank/smoke/delta
+      MINIBANK_SETTLEMENT_INPUT: ${MINIBANK_SETTLEMENT_INPUT:-s3a://minibank/landing/settlement/*.csv}
     depends_on:
       seaweedfs:
         condition: service_healthy
