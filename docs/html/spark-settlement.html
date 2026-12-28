@@ -1,0 +1,325 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Quy trình B1–B4 của MiniBank, từ file settlement trên S3 đến báo cáo đối soát thẻ.">
+  <link rel="icon" href="data:,">
+  <title>Đối soát giao dịch thẻ | MiniBank</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --paper: #f5f5ed;
+      --white: #fffef9;
+      --ink: #172922;
+      --muted: #496157;
+      --line: #d1d9ce;
+      --green: #175541;
+      --forest: #12382c;
+      --lime: #d9efa8;
+      --bronze: #f2e0cf;
+      --silver: #e3eae6;
+      --gold: #f5eac3;
+      --mono: "Cascadia Code", Consolas, monospace;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body { margin: 0; background: var(--paper); color: var(--ink); font: 16px/1.6 system-ui, sans-serif; }
+    :where(h1, h2, h3, p, figure, dl, dd) { margin: 0; }
+    :where(h1, h2, h3) { line-height: 1.15; }
+    a { color: var(--green); text-underline-offset: 0.25em; }
+    a:hover { text-decoration-thickness: 2px; }
+    :focus-visible { outline: 3px solid #247654; outline-offset: 4px; }
+    code { font: 0.91em/1.4 var(--mono); overflow-wrap: anywhere; }
+    pre { margin: 10px 0 0; padding: 14px; border-radius: 8px; background: #e9eee6; white-space: pre-wrap; }
+    pre code { font-size: 0.82rem; }
+    .wrap { width: min(1180px, calc(100% - 72px)); margin-inline: auto; }
+    .skip { position: absolute; z-index: 2; padding: 8px 14px; background: var(--white); transform: translateY(-110%); }
+    .skip:focus { transform: translateY(0); }
+    .top { border-bottom: 1px solid var(--line); }
+    .top .wrap { display: flex; justify-content: space-between; align-items: center; gap: 12px 30px; padding-block: 17px; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 800; white-space: nowrap; }
+    .brand-mark { width: 13px; height: 13px; background: var(--green); border-radius: 3px; transform: rotate(-12deg); }
+    nav { display: flex; flex-wrap: wrap; gap: 6px 18px; }
+    nav a { font-size: 0.85rem; font-weight: 700; text-decoration: none; }
+    nav a:hover { text-decoration: underline; }
+    .hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 40px; padding-block: 52px 33px; }
+    .eyebrow { color: var(--green); font-size: 0.78rem; font-weight: 800; letter-spacing: 0.085em; text-transform: uppercase; }
+    h1 { margin-top: 12px; font-size: clamp(3.25rem, 6.2vw, 6.2rem); line-height: 0.99; letter-spacing: -0.075em; }
+    h1 em { display: block; color: var(--green); font-family: Georgia, serif; font-weight: 500; letter-spacing: -0.07em; }
+    .hero-copy p:last-child { max-width: 38ch; margin-top: 22px; color: var(--muted); font-size: 1.04rem; }
+    .map { background: var(--forest); color: var(--white); padding: 25px; border-radius: 22px; }
+    .map figcaption { color: #deefdf; font-size: 0.79rem; font-weight: 700; }
+    .flow { list-style: none; display: grid; gap: 12px; padding: 0; margin: 13px 0 0; }
+    .flow li { position: relative; display: grid; grid-template-columns: 83px minmax(0, 1fr); align-items: center; gap: 9px; padding: 8px 11px; border-radius: 8px; background: #204d3f; }
+    .flow li + li::before { content: ""; position: absolute; top: -12px; left: 27px; height: 12px; border-left: 1px solid #9caf9f; }
+    .flow b { width: fit-content; border-radius: 4px; padding: 2px 7px; font-size: 0.76rem; color: var(--ink); background: var(--lime); }
+    .flow li:nth-child(2) b { background: var(--bronze); }
+    .flow li:nth-child(3) b { background: var(--silver); }
+    .flow li:nth-child(4) b { background: var(--gold); }
+    .flow small { display: block; color: #deefdf; font-size: 0.75rem; }
+    .metrics { display: grid; grid-template-columns: repeat(3, 1fr); border: 1px solid var(--line); border-radius: 14px; background: var(--white); }
+    .metrics div { display: flex; flex-direction: column; padding: 13px 21px; }
+    .metrics div + div { border-left: 1px solid var(--line); }
+    .metrics dd { order: -1; color: var(--green); font-size: clamp(1.7rem, 4vw, 2.55rem); font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -0.05em; line-height: 1.1; }
+    .metrics dt { margin-top: 3px; color: var(--muted); font-size: 0.84rem; }
+    .section { padding-block: 44px; border-bottom: 1px solid var(--line); scroll-margin-top: 15px; }
+    .section > header { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 0.68fr); align-items: end; gap: 8px 28px; margin-bottom: 23px; }
+    h2 { font-size: clamp(1.9rem, 3.65vw, 3.2rem); letter-spacing: -0.055em; }
+    .section header p, .note, footer { color: var(--muted); }
+    .tools { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+    .tools article { background: var(--white); border: 1px solid var(--line); border-radius: 12px; padding: 16px; }
+    .tools + .note { margin-top: 10px; }
+    .tools h3, .steps h3 { margin-bottom: 7px; font-size: 1.06rem; }
+    .tools p, .steps p, .note { font-size: 0.91rem; }
+    .steps { list-style: none; display: grid; gap: 11px; padding: 0; margin: 0; }
+    .steps > li { display: grid; grid-template-columns: 64px minmax(0, 1fr) minmax(0, 0.46fr); gap: 16px; align-items: start; background: var(--white); border: 1px solid var(--line); border-radius: 12px; padding: 16px; }
+    .step-tag { width: fit-content; border-radius: 6px; padding: 4px 10px; background: var(--lime); color: var(--ink); font: 700 0.85rem/1.5 var(--mono); }
+    .steps li:nth-child(2) .step-tag { background: var(--bronze); }
+    .steps li:nth-child(3) .step-tag { background: var(--silver); }
+    .steps li:nth-child(4) .step-tag { background: var(--gold); }
+    .outcome { border-left: 1px solid var(--line); padding-left: 15px; color: var(--green); }
+    .outcome strong { display: block; }
+    details { margin-top: 8px; }
+    summary { cursor: pointer; color: var(--green); font-weight: 700; }
+    .steps summary { width: fit-content; font-size: 0.83rem; }
+    .table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; background: var(--white); }
+    table { width: 100%; border-collapse: collapse; text-align: left; font-size: 0.89rem; }
+    th, td { padding: 10px 15px; vertical-align: top; border-bottom: 1px solid var(--line); }
+    thead { background: #e7eee3; }
+    tbody tr:last-child > * { border-bottom: 0; }
+    .scenario { margin-top: 19px; border-radius: 16px; padding: 20px; background: var(--forest); color: var(--white); }
+    .scenario h3 { font-size: 1.25rem; }
+    .scenario .note { color: #deefdf; margin-top: 5px; }
+    .scenario-buttons:not([hidden]) { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 13px; }
+    .scenario button { min-height: 38px; border: 1px solid #a6bfb2; border-radius: 6px; background: #204d3f; color: var(--white); padding-inline: 10px; font: 700 0.81rem system-ui, sans-serif; cursor: pointer; }
+    .scenario button[aria-pressed="true"] { background: var(--lime); border-color: var(--lime); color: var(--ink); }
+    .scenario button:focus-visible { outline-color: var(--lime); }
+    .scenario-panel { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); gap: 16px; margin-top: 14px; padding: 14px; border-radius: 8px; background: #204d3f; }
+    .scenario-panel dt { color: #deefdf; font-size: 0.8rem; }
+    .scenario-panel dd { font-size: 0.91rem; font-weight: 700; }
+    .scenario-panel dl > div + div { margin-top: 5px; }
+    #case-status { display: block; margin-bottom: 6px; color: var(--lime); font-weight: 800; }
+    #case-reason { font-size: 0.91rem; }
+    .notes { background: #e7eee3; border-radius: 12px; padding: 12px 16px 12px 37px; margin: 0; }
+    .notes li { padding-block: 4px; }
+    .faq details { border-bottom: 1px solid var(--line); margin: 0; padding: 12px 0; }
+    .faq details:last-child { border-bottom: 0; }
+    .faq details p { margin-top: 6px; max-width: 75ch; color: var(--muted); }
+    footer { padding-block: 21px 28px; font-size: 0.84rem; }
+    footer ul { display: flex; flex-wrap: wrap; gap: 5px 19px; padding: 0; margin: 6px 0 0; list-style: none; }
+    @media (max-width: 850px) {
+      .wrap { width: calc(100% - 44px); }
+      .hero { gap: 23px; }
+      .map { padding: 17px; }
+      .tools { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .steps > li { grid-template-columns: 47px minmax(0, 1fr) minmax(0, 0.5fr); }
+    }
+    @media (max-width: 620px) {
+      .wrap { width: calc(100% - 32px); }
+      .top .wrap { align-items: flex-start; flex-direction: column; }
+      nav { gap: 5px 13px; }
+      .hero, .section > header, .scenario-panel { grid-template-columns: 1fr; }
+      .hero { padding-top: 32px; }
+      h1 { font-size: clamp(2.9rem, 11vw, 4.3rem); }
+      .section { padding-block: 32px; }
+      .metrics div { padding: 10px 8px; }
+      .metrics dt { font-size: 0.74rem; }
+      .tools article { padding: 12px; }
+      .steps > li { grid-template-columns: 40px minmax(0, 1fr); gap: 10px; padding: 12px; }
+      .outcome { grid-column: 2; border-left: 0; border-top: 1px solid var(--line); padding: 8px 0 0; }
+      th, td { padding: 7px 8px; }
+      .scenario { padding: 14px; }
+    }
+    @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+    @media print {
+      .wrap { width: 100%; }
+      .top, .scenario-buttons { display: none; }
+      .hero, .section { padding-block: 15px; }
+      .map, .scenario { print-color-adjust: exact; }
+      article, .steps > li, .scenario { break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip" href="#muc-tieu">Đến nội dung</a>
+  <header class="top">
+    <div class="wrap">
+      <div class="brand"><span class="brand-mark" aria-hidden="true"></span>MiniBank Data Platform</div>
+      <nav aria-label="Mục lục">
+        <a href="#muc-tieu">Mục tiêu</a><a href="#cong-cu">Công cụ</a><a href="#quy-trinh">Quy trình</a>
+        <a href="#ket-qua">Kết quả</a><a href="#luu-y">Lưu ý</a><a href="#hoi-dap">Hỏi đáp</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="hero" id="muc-tieu" aria-labelledby="title">
+      <div class="hero-copy">
+        <p class="eyebrow">Mục tiêu · B1–B4</p>
+        <h1 id="title">Đối soát <em>giao dịch thẻ</em></h1>
+        <p>Đưa file settlement từ S3 vào báo cáo, đối chiếu từng giao dịch theo <code>event_id</code> để biết giao dịch nào khớp, thiếu hoặc lệch số tiền.</p>
+      </div>
+      <figure class="map">
+        <figcaption>Đường đi của dữ liệu settlement</figcaption>
+        <ol class="flow">
+          <li><b>Nguồn</b><div>CSV trên S3 <small>Mỗi file chứa giao dịch của một ngày UTC</small></div></li>
+          <li><b>Bronze</b><div><code>bronze.settlements</code><small>Dòng gốc và thông tin file</small></div></li>
+          <li><b>Silver</b><div><code>silver.settlements</code><small>Chỉ nhận detail từ file đã qua kiểm tra</small></div></li>
+          <li><b>Gold</b><div><code>gold.reconciliation_report</code><small>Đối chiếu với giao dịch thẻ ở Silver</small></div></li>
+        </ol>
+      </figure>
+    </section>
+    <dl class="metrics" aria-label="Kết quả trên mẫu mặc định">
+      <div><dt>File CSV trên S3</dt><dd>422</dd></div>
+      <div><dt>Dòng thô ở Bronze</dt><dd>4.092</dd></div>
+      <div><dt>Giao dịch khớp ở Gold</dt><dd>3.670</dd></div>
+    </dl>
+
+    <section class="section" id="cong-cu" aria-labelledby="tools-title">
+      <header><h2 id="tools-title">Công cụ sử dụng</h2><p>Bốn thành phần trực tiếp đọc, xử lý và lưu dữ liệu cho luồng batch.</p></header>
+      <div class="tools">
+        <article><h3>Docker Compose</h3><p>Khởi chạy kho S3 và các job trong container. Hai service Spark đọc cùng volume Delta.</p></article>
+        <article><h3>Apache Spark 3.5.8</h3><p>PySpark đọc file, kiểm tra trailer, ép kiểu số tiền và ghép hai bảng giao dịch.</p></article>
+        <article><h3>Delta Lake 3.3.2</h3><p>Lưu bảng Bronze, Silver và Gold. <code>MERGE</code> giúp giữ khóa duy nhất khi chạy lại.</p></article>
+        <article><h3>SeaweedFS và S3A</h3><p>SeaweedFS cung cấp API tương thích S3. Spark dùng S3A để đọc CSV từ bucket <code>minibank</code>.</p></article>
+      </div>
+      <p class="note">Kafka là nguồn sự kiện giao dịch thẻ của luồng A. Gold đọc các bảng Delta mà luồng Kafka tạo ra để đối chiếu với settlement.</p>
+    </section>
+
+    <section class="section" id="quy-trinh" aria-labelledby="process-title">
+      <header><h2 id="process-title">Quy trình B1–B4</h2><p>Sau khi tích hợp các nhánh phụ thuộc, tạo dữ liệu mẫu bằng <code>docker compose run --rm --build prepare-data</code> rồi chạy theo thứ tự dưới đây.</p></header>
+      <ol class="steps">
+        <li>
+          <span class="step-tag">B1</span>
+          <div>
+            <h3>Chuẩn hóa Spark và Delta</h3>
+            <p>Dùng <code>spark/common/</code> để tạo phiên Spark theo UTC và định vị bảng theo <code>MINIBANK_LAKE_PATH</code>.</p>
+            <details><summary>Lệnh kiểm tra B1</summary><pre><code>docker compose run --rm --build spark
+docker compose --profile storage run --rm --build spark-s3</code></pre></details>
+          </div>
+          <p class="outcome"><strong>2 môi trường chạy qua smoke test</strong>Mỗi job ghi và đọc lại 3 dòng Delta.</p>
+        </li>
+        <li>
+          <span class="step-tag">B2</span>
+          <div>
+            <h3>Đưa settlement vào Bronze</h3>
+            <p>Phát file lên S3, đọc nguyên dòng CSV và bỏ header. Khóa <code>(_file_name, payload)</code> giữ số dòng ổn định khi file được gửi lại. <code>bronze.settlement_files</code> lưu thứ tự dòng của phiên bản đã đọc gần nhất.</p>
+            <details><summary>Lệnh chạy B2</summary><pre><code>docker compose run --rm --build settlement-file
+docker compose run --rm --build -e PYTHONPATH=/workspace/spark spark-s3 /opt/spark/bin/spark-submit /workspace/spark/batch/bronze_settlements.py</code></pre></details>
+          </div>
+          <p class="outcome"><strong>4.092 dòng từ 422 file</strong>3.670 detail và 422 trailer.</p>
+        </li>
+        <li>
+          <span class="step-tag">B3</span>
+          <div>
+            <h3>Kiểm tra file và ghi Silver</h3>
+            <p>Ép kiểu từng dòng và so số detail thực tế với <code>row_count</code>. Chuyển cả file lỗi vào <code>silver.quarantine</code>. Ghi ngày có file hợp lệ vào <code>silver.settlement_file_dates</code>.</p>
+            <details><summary>Lệnh chạy B3</summary><pre><code>docker compose run --rm -e PYTHONPATH=/workspace/spark spark-s3 /opt/spark/bin/spark-submit /workspace/spark/batch/silver_settlements.py</code></pre></details>
+          </div>
+          <p class="outcome"><strong>3.670 giao dịch hợp lệ</strong>Tổng 257.034,02 USD, gồm 105 khoản hoàn tiền.</p>
+        </li>
+        <li>
+          <span class="step-tag">B4</span>
+          <div>
+            <h3>Đối chiếu hai nguồn và ghi Gold</h3>
+            <p>Dùng <code>FULL OUTER JOIN</code> theo <code>event_id</code>. Xét số tiền và ngày có file hợp lệ để gán trạng thái. Đếm số bản cùng ID từ Bronze Kafka vào <code>kafka_copies</code>.</p>
+            <details><summary>Lệnh chạy với luồng Kafka</summary><pre><code>docker compose run --rm -e PYTHONPATH=/workspace/spark spark-s3 /opt/spark/bin/spark-submit /workspace/spark/batch/reconciliation.py</code></pre></details>
+            <details><summary>Lệnh chạy với bảng preview</summary><pre><code>docker compose run --rm -e PYTHONPATH=/workspace/spark spark-s3 /opt/spark/bin/spark-submit /workspace/spark/batch/preview_card_transactions.py /workspace/data/prepared/card_transactions.jsonl
+docker compose run --rm -e PYTHONPATH=/workspace/spark -e MINIBANK_CARD_SILVER_TABLE=card_transactions_preview spark-s3 /opt/spark/bin/spark-submit /workspace/spark/batch/reconciliation.py</code></pre></details>
+          </div>
+          <p class="outcome"><strong>3.670 giao dịch <code>matched</code></strong>Mỗi giao dịch có 1 bản ghi trong Bronze Kafka kiểm thử sạch.</p>
+        </li>
+      </ol>
+    </section>
+
+    <section class="section" id="ket-qua" aria-labelledby="results-title">
+      <header><h2 id="results-title">Kết quả kiểm thử</h2><p>Hai lượt dùng Silver thẻ preview. Lượt hai có thêm Bronze Kafka kiểm thử. Cả 21 test có sẵn của repo đều qua.</p></header>
+      <div class="table-wrap">
+        <table aria-label="Kết quả hai lượt chạy trên mẫu sạch">
+          <thead><tr><th scope="col">Bảng hoặc phép kiểm</th><th scope="col">Lượt 1</th><th scope="col">Lượt 2</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Bronze settlement</th><td>4.092 dòng</td><td>4.092 dòng</td></tr>
+            <tr><th scope="row">Silver settlement</th><td>3.670 dòng</td><td>3.670 dòng</td></tr>
+            <tr><th scope="row">Quarantine trên mẫu sạch</th><td>0 file</td><td>0 file</td></tr>
+            <tr><th scope="row">Gold</th><td>3.670 khớp, số bản Kafka <code>NULL</code></td><td>3.670 khớp, 1 bản Kafka mỗi giao dịch</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="scenario">
+        <h3>Thử năm trạng thái Gold</h3>
+        <p class="note">Chọn một tình huống để xem hai đầu vào và lý do gán trạng thái.</p>
+        <div class="scenario-buttons" aria-label="Tình huống đối soát" role="group" hidden>
+          <button type="button" data-case="matched" aria-pressed="true" aria-controls="case-panel">Khớp</button>
+          <button type="button" data-case="amount_mismatch" aria-pressed="false" aria-controls="case-panel">Lệch tiền</button>
+          <button type="button" data-case="missing_in_kafka" aria-pressed="false" aria-controls="case-panel">Thiếu giao dịch thẻ</button>
+          <button type="button" data-case="missing_in_settlement" aria-pressed="false" aria-controls="case-panel">Thiếu dòng settlement</button>
+          <button type="button" data-case="settlement_file_missing" aria-pressed="false" aria-controls="case-panel">Thiếu file hợp lệ</button>
+        </div>
+        <div class="scenario-panel" id="case-panel" aria-live="polite" aria-atomic="true">
+          <dl>
+            <div><dt>Giao dịch thẻ</dt><dd id="case-card">125,00 USD</dd></div>
+            <div><dt>Dòng settlement</dt><dd id="case-settlement">125,00 USD</dd></div>
+            <div><dt>File settlement hợp lệ trong ngày</dt><dd id="case-file">Có</dd></div>
+          </dl>
+          <div><code id="case-status">matched</code><p id="case-reason">Hai bên có cùng event_id và số tiền.</p></div>
+        </div>
+        <p class="note">Lượt thử với dữ liệu lỗi xác nhận cả năm trạng thái, một giao dịch có 2 bản Kafka và 4 file vào quarantine. Bốn file gồm file mất trailer, file sai số detail, file chỉ có header và file có số tiền sai kiểu.</p>
+      </div>
+    </section>
+
+    <section class="section" id="luu-y" aria-labelledby="notes-title">
+      <header><h2 id="notes-title">Lưu ý khi chạy</h2></header>
+      <ul class="notes">
+        <li><strong>Kiểu dữ liệu.</strong> Số tiền dùng <code>decimal(18,2)</code>. Giữ số âm cho hoàn tiền. Quy ngày theo UTC khi đối chiếu ngày có file.</li>
+        <li><strong>Đầu vào Kafka.</strong> B4 dùng bảng preview trong lúc chờ Silver của A. Số bản Kafka là <code>NULL</code> khi chưa có bảng Bronze Kafka. Giá trị <code>0</code> nghĩa là bảng đã có và chưa thấy ID tương ứng.</li>
+        <li><strong>Cấu hình.</strong> <code>MINIBANK_LAKE_PATH</code> đặt gốc bảng Delta. <code>MINIBANK_SETTLEMENT_INPUT</code> đặt đường dẫn đọc file. Với dữ liệu mẫu cũ, chạy lại <code>prepare-data</code> để Spark đọc được <code>card_transactions.jsonl</code>.</li>
+        <li><strong>Phạm vi kiểm thử.</strong> Các số trên tính theo mẫu mặc định. C1 ở chaos mức 2 còn cần luồng Kafka của A và một project Compose riêng có volume mới.</li>
+      </ul>
+    </section>
+
+    <section class="section faq" id="hoi-dap" aria-labelledby="faq-title">
+      <header><h2 id="faq-title">Câu hỏi có thể phát sinh</h2></header>
+      <details><summary>Vì sao dùng FULL OUTER JOIN?</summary><p>Báo cáo cần giữ cả các giao dịch chỉ xuất hiện ở một bên, chẳng hạn settlement đã có giao dịch nhưng phía Kafka chưa nhận được.</p></details>
+      <details><summary>Vì sao phải kiểm tra cả file trước khi ghi Silver?</summary><p>Trailer xác nhận số detail của đợt gửi. Khi trailer thiếu hoặc số dòng lệch, cả file vào quarantine để Gold chỉ đối chiếu dữ liệu từ các file đủ dòng.</p></details>
+      <details><summary>Trailer có row_count bằng 0 thì sao?</summary><p>File vẫn hợp lệ nếu có trailer đúng và 0 detail. Nếu hệ thống có giao dịch vào ngày đó mà settlement thiếu dòng, báo cáo gán <code>missing_in_settlement</code>.</p></details>
+      <details><summary>Tại sao đếm bản sao từ Bronze Kafka?</summary><p>Bronze giữ các bản gốc, kể cả bản gửi lại hoặc bản có số tiền lỗi. Silver chỉ giữ một giao dịch hợp lệ cho mỗi ID, nên số bản gốc được đếm ở Bronze.</p></details>
+      <details><summary>Chạy lại khi file được gửi lại có tăng số dòng không?</summary><p>Cùng một file và nội dung đã có sẽ dùng lại khóa <code>(_file_name, payload)</code>. Hai lần chạy trên mẫu mặc định đều có 4.092 dòng Bronze và 3.670 dòng Silver.</p></details>
+      <details><summary>Khi nào kiểm được C1 với Kafka thật?</summary><p>Khi các job Kafka và Silver của A sẵn sàng, chạy lại theo kịch bản chaos mức 2. Đối chiếu các ID <code>missing_in_kafka</code> với danh sách <code>drop</code> trong nhật ký chaos ở bước kiểm thử.</p></details>
+    </section>
+  </main>
+
+  <footer class="wrap">
+    Tài liệu đối chiếu
+    <ul>
+      <li><a href="../../NEXTSTEPDAY1.md">Phân công B1–B4 và kịch bản C1</a></li>
+      <li><a href="../data.md">Chuẩn bị dữ liệu mẫu</a></li>
+      <li><a href="../../contracts/sources-v1.md">Contract dữ liệu nguồn</a></li>
+      <li><a href="../sources/settlement-file.md">Nguồn file settlement</a></li>
+    </ul>
+  </footer>
+  <script>
+    const examples = {
+      matched: ["125,00 USD", "125,00 USD", "Có", "Hai bên có cùng event_id và số tiền."],
+      amount_mismatch: ["125,00 USD", "120,00 USD", "Có", "Cùng event_id, số tiền chênh 5,00 USD."],
+      missing_in_kafka: ["Chưa có", "125,00 USD", "Có", "Settlement có giao dịch, Silver thẻ chưa có event_id tương ứng."],
+      missing_in_settlement: ["125,00 USD", "Chưa có", "Có", "Ngày giao dịch đã có file hợp lệ. File thiếu dòng mang event_id này."],
+      settlement_file_missing: ["125,00 USD", "Chưa có", "Chưa có", "Ngày giao dịch chưa có file settlement hợp lệ để đối chiếu."],
+    };
+    const controls = document.querySelector(".scenario-buttons");
+    const buttons = controls.querySelectorAll("button");
+    const fields = ["case-card", "case-settlement", "case-file", "case-reason"].map((id) => document.getElementById(id));
+    const status = document.getElementById("case-status");
+
+    controls.hidden = false;
+    buttons.forEach((button) => {
+      button.addEventListener("click", () => {
+        const selected = button.dataset.case;
+        fields.forEach((field, index) => { field.textContent = examples[selected][index]; });
+        status.textContent = selected;
+        buttons.forEach((option) => option.setAttribute("aria-pressed", String(option === button)));
+      });
+    });
+  </script>
+</body>
+</html>
