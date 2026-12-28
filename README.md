@@ -143,6 +143,34 @@ Job sinh `data/prepared/` và tách nhãn vào `ground_truth/`. Xem cách đổi
 
 [Hướng dẫn replay](docs/sources/README.md) giải thích cách phát tiếp, phát lại và chạy từng nhóm với Compose. Xem [contract nguồn](contracts/sources-v1.md) và [sơ đồ cổng Docker](docs/docker-network.md) khi nối các job DE vào nguồn.
 
+### Chạy batch đối soát thẻ
+
+Sau khi chuẩn bị dữ liệu, phát file settlement trước khi chạy Bronze và Silver.
+
+```bash
+docker compose run --rm --build settlement-file
+docker compose run --rm --build -e PYTHONPATH=/workspace/spark spark-s3 /opt/spark/bin/spark-submit /workspace/spark/batch/bronze_settlements.py
+docker compose run --rm -e PYTHONPATH=/workspace/spark spark-s3 /opt/spark/bin/spark-submit /workspace/spark/batch/silver_settlements.py
+```
+
+Chạy Gold khi `silver.card_transactions` và `bronze.card_transactions` đã sẵn sàng.
+
+```bash
+docker compose run --rm -e PYTHONPATH=/workspace/spark spark-s3 /opt/spark/bin/spark-submit /workspace/spark/batch/reconciliation.py
+```
+
+Trong lúc chờ các bảng của luồng Kafka, nạp dữ liệu chuẩn bị sẵn vào `silver.card_transactions_preview` rồi dùng bảng đó để ghi `gold.reconciliation_report`.
+Nếu mẫu được tạo từ phiên bản cũ, chạy lại `prepare-data` để container Spark có quyền đọc file `card_transactions.jsonl`.
+
+```bash
+docker compose run --rm -e PYTHONPATH=/workspace/spark spark-s3 /opt/spark/bin/spark-submit /workspace/spark/batch/preview_card_transactions.py /workspace/data/prepared/card_transactions.jsonl
+docker compose run --rm -e PYTHONPATH=/workspace/spark -e MINIBANK_CARD_SILVER_TABLE=card_transactions_preview spark-s3 /opt/spark/bin/spark-submit /workspace/spark/batch/reconciliation.py
+```
+
+`MINIBANK_LAKE_PATH` đặt thư mục gốc cho các bảng Delta. `MINIBANK_SETTLEMENT_INPUT` đặt glob file nguồn. `bronze.settlements` giữ lịch sử dòng thô theo file và nội dung. `bronze.settlement_files` lưu danh sách dòng của phiên bản file gần nhất đã đọc. Silver đưa file lỗi vào `silver.quarantine` và lấy ngày có file hợp lệ từ trailer để ghi `silver.settlement_file_dates`, kể cả khi `row_count=0`.
+
+Gold để `kafka_copies` là `NULL` khi chưa có bảng Bronze Kafka. Khi bảng đó đã có, giá trị `0` nghĩa là chưa thấy bản ghi mang `event_id` tương ứng.
+
 ---
 
 ## Cấu trúc repo (dự kiến)
