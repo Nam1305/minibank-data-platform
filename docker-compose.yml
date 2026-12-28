@@ -5,6 +5,9 @@ x-spark: &spark
   cpus: 1.0
   environment:
     SPARK_LOCAL_IP: 127.0.0.1
+    KAFKA_BOOTSTRAP_SERVERS: kafka:19092
+    MINIBANK_LAKE_PATH: ${MINIBANK_LAKE_PATH:-/var/lib/minibank/lake}
+    PYTHONPATH: /workspace/spark
   volumes:
     - ./spark:/workspace/spark:ro
     - ./data:/workspace/data:ro
@@ -136,6 +139,9 @@ services:
       target: spark-s3
     environment:
       SPARK_LOCAL_IP: 127.0.0.1
+      KAFKA_BOOTSTRAP_SERVERS: kafka:19092
+      MINIBANK_LAKE_PATH: ${MINIBANK_LAKE_PATH:-/var/lib/minibank/lake}
+      PYTHONPATH: /workspace/spark
       AWS_ACCESS_KEY_ID: minibank
       AWS_SECRET_ACCESS_KEY: ${MINIBANK_S3_SECRET_KEY:-minibank-dev-secret}
       MINIBANK_SMOKE_PATH: s3a://minibank/smoke/delta
